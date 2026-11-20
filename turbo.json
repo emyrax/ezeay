@@ -1,0 +1,4 @@
+{
+  "$schema": "https://turborepo.org/schema.json",
+  "globalDependencies": ["package-lock.json", "pnpm-lock.yaml"]
+}

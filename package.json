@@ -5,8 +5,10 @@
   "engines": {
     "node": "22.x"
   },
+  "packageManager": "pnpm@10.0.0",
   "scripts": {
     "start": "expo start",
+    "turbo": "turbo run",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
