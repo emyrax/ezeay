@@ -1,0 +1,29 @@
+{
+  "name": "@yuinx/web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-force-exit lib/http/isBrowserNavigation.test.ts lib/theme/resolve.test.ts lib/responsive.test.ts lib/navigation.test.ts lib/onboarding/steps.test.ts lib/onboarding/merge.test.ts lib/onboarding/signup.test.ts lib/stats/activity.test.ts services/LevelService.test.ts store/missionStore.test.ts lib/reels/challenge.test.ts lib/tutor/plan.test.ts",
+    "verify:routes": "node scripts/verify-routes.mjs"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.10.7",
+    "@yuinx/ui": "*",
+    "next": "^15.1.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-web": "~0.21.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "~19.2.4",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~6.0.3"
+  }
+}

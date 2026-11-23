@@ -21,8 +21,6 @@
     "agent/**/*.ts",
     "../db/**/*.ts",
     "../types/**/*.ts",
-    "../lib/gemini.ts",
-    "../lib/lesson/**/*.ts",
-    "../lib/providers/**/*.ts"
+    "../lib/**/*.ts"
   ]
 }

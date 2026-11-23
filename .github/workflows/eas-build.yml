@@ -18,4 +18,5 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       - name: Build iOS + Android
+        working-directory: apps/mobile
         run: npx eas build --platform all --profile preview --non-interactive

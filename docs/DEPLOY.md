@@ -24,16 +24,18 @@ irm https://fly.io/install.ps1 | iex   # Windows; macOS/Linux: curl -L https://f
 
 ## Part 1 — App builds (EAS)
 
+> The Expo app lives in `apps/mobile`. Run every EAS command from that directory (`cd apps/mobile`), or pass `--working-directory apps/mobile` where the CLI supports it.
+
 ### 1.1 Login & link the project
 
 ```powershell
 eas login                # browser flow, logs into your Expo account
-eas init                 # links this repo → writes extra.eas.projectId into app.json
+eas init                 # links this repo → writes extra.eas.projectId into apps/mobile/app.json
 ```
 
-> `eas init` interactively creates the project on your Expo dashboard. **Do NOT run `eas build:configure`** — it would overwrite the checked-in `eas.json`.
+> `eas init` interactively creates the project on your Expo dashboard. **Do NOT run `eas build:configure`** — it would overwrite the checked-in `apps/mobile/eas.json`.
 
-Verify `app.json` now has:
+Verify `apps/mobile/app.json` now has:
 
 ```json
 "extra": { "eas": { "projectId": "..." } }
@@ -63,7 +65,7 @@ eas env:create --name EXPO_PUBLIC_API_URL --value "https://yuinx.fly.dev" --envi
 eas env:list
 ```
 
-> Production builds **throw without** `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (see `app/_layout.tsx:190`). Leave these on the EAS project and the CI workflow (which uses EAS envs) will pick them up automatically.
+> Production builds **throw without** `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (see `apps/mobile/app/_layout.tsx:190`). Leave these on the EAS project and the CI workflow (which uses EAS envs) will pick them up automatically.
 
 ### 1.4 Provision signing credentials
 
@@ -272,16 +274,20 @@ curl https://yuinx.fly.dev/api/health
 
 Full app check: sign in on the **hosted build** → generate a course (calls `/api/courses/generate` with your Gemini/AI key) → upload an avatar (Cloudinary) → upload a study file → confirm it survives a `fly deploy` (volume persistence).
 
-### 2.8 Point the hosted web app (Vercel) at the API
+### 2.8 Point the hosted web app (Vercel / Next.js) at the API
 
-`EXPO_PUBLIC_*` values are inlined at build time, so the Vercel project must be **rebuilt**, not restarted:
+Web is the Next.js app in `apps/web`; the root `vercel.json` builds `npm run build --workspace @yuinx/web` and publishes `apps/web/.next`. Both `NEXT_PUBLIC_*` values are inlined at build time, so the Vercel project must be **rebuilt**, not restarted:
 
 1. Vercel → project → **Settings → Environment Variables** (Production):
-   - `EXPO_PUBLIC_API_URL` = `https://yuinx.fly.dev`
-   - `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` = the `pk_test_...` (or `pk_live_...`) matching the server's `CLERK_SECRET_KEY`
+   - `NEXT_PUBLIC_API_URL` = `https://yuinx.fly.dev`
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` = the `pk_test_...` (or `pk_live_...`) matching the server's `CLERK_SECRET_KEY`
+   - `CLERK_SECRET_KEY` = the matching `sk_test_...` / `sk_live_...` (required by `clerkMiddleware`)
+   - Optional: `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/login`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/signup`, `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/app`, `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/onboarding`
 2. **Redeploy** the project (Deployments → ⋯ → Redeploy, or push to `main`).
 3. Clerk dashboard → the same instance → add the deployed origin (e.g. `https://ezeay.vercel.app`) to allowed origins/redirect URLs.
 4. Add every browser origin to the Fly `CORS_ORIGINS` secret (comma-separated) and redeploy. Vercel **preview** URLs (`*-git-*.vercel.app`) are not allowed unless explicitly listed.
+
+> Vercel must use the repo root as the project root (monorepo workspace install). `apps/web/.env.local` is for local dev only.
 
 ### 2.9 Custom domain (optional)
 
@@ -290,7 +296,7 @@ fly certs add api.yourdomain.com
 fly ips list             # add AAAA + A records at your DNS provider
 ```
 
-Then update `EXPO_PUBLIC_API_URL` (Vercel/EAS) and `CORS_ORIGINS` (Fly), and rebuild the frontend.
+Then update `NEXT_PUBLIC_API_URL` (Vercel), `EXPO_PUBLIC_API_URL` (EAS), and `CORS_ORIGINS` (Fly), and rebuild the frontends.
 
 ### 2.10 Ops notes
 
@@ -326,7 +332,7 @@ After everything is live, verify on a hosted build (not Expo Go):
 | Where | Secret/Var |
 |---|---|
 | EAS project env | `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL` |
-| Vercel project env | `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL` (build-time inlined) |
+| Vercel project env | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL` (build-time inlined), `CLERK_SECRET_KEY` (middleware) |
 | GitHub Actions | `EXPO_TOKEN`, `FLY_API_TOKEN` |
 | Fly secrets | `NEON_DATABASE_URL`, `CLERK_SECRET_KEY`, `GEMINI_API_KEY`, `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME`, `EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET`, optional AI keys / `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_AUDIO_UPLOAD_PRESET`, `CORS_ORIGINS`, `GLOBAL_RATE_LIMIT`, `STRICT_RATE_LIMIT`, `STUDY_FETCH_ALLOWLIST` |
-| Local only | `.env` (dev), `server/.env` (never pushed) |
+| Local only | root `.env` (server/dev), `apps/mobile/.env`, `apps/web/.env.local` (never pushed) |

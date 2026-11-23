@@ -1,6 +1,0 @@
-packages:
-  - apps/mobile
-  - apps/web
-  - packages/core
-  - packages/ui
-  - packages/config

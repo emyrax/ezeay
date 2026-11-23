@@ -1,6 +1,14 @@
-# Welcome to your Expo app 👋
+# Yuinx
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+AI-powered adaptive learning platform. Monorepo managed with npm workspaces + Turbo.
+
+```
+apps/mobile/   Expo React Native app (native + Expo web fallback)
+apps/web/      Next.js web app (canonical web target)
+packages/      Shared @yuinx packages
+server/        Express API
+db/, drizzle/  Drizzle schema + migrations
+```
 
 ## Get started
 
@@ -10,30 +18,23 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Start what you need
 
    ```bash
-   npx expo start
+   npm run dev:mobile     # Expo dev server (apps/mobile)
+   npm run dev:web        # Next.js dev server (apps/web)
+   npm run dev:server     # Express API (server/)
    ```
 
-In the output, you'll find options to open the app in a
+3. Checks
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   ```bash
+   npm run typecheck
+   npm run lint
+   npm test
+   ```
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Mobile screens live in `apps/mobile/app/` and use [file-based routing](https://docs.expo.dev/router/introduction). Web routes live in `apps/web/app/`.
 
 ## Learn more
 
@@ -55,15 +56,16 @@ See `docs/DEPLOY.md` for the full step-by-step production deployment guide (acco
 
 ### App builds (EAS)
 
-Profiles live in `eas.json`: `development` (dev-client), `preview` (internal test builds), `production` (store: AAB + App Store). CI runs lint, typechecks, and a web export on every PR; a tag `v*` (or manual `workflow_dispatch`) triggers internal iOS + Android preview builds via `.github/workflows/eas-build.yml`.
+Profiles live in `apps/mobile/eas.json`: `development` (dev-client), `preview` (internal test builds), `production` (store: AAB + App Store). CI runs lint, typechecks, and a web export on every PR; a tag `v*` (or manual `workflow_dispatch`) triggers internal iOS + Android preview builds via `.github/workflows/eas-build.yml`.
 
-One-time setup (requires an Expo account — run locally, never in CI):
+One-time setup (requires an Expo account — run locally from `apps/mobile`, never in CI):
 
 ```bash
-npx eas init        # links the project, writes extra.eas.projectId into app.json
-npx eas build:configure
+npx eas init        # links the project, writes extra.eas.projectId into apps/mobile/app.json
 npx eas credentials # iOS signing certs/profiles + Android keystore
 ```
+
+> Do **not** run `eas build:configure` — it overwrites the checked-in `apps/mobile/eas.json`.
 
 Set the production envs in EAS (dashboard → project → Environment variables or `eas env`):
 
@@ -73,6 +75,10 @@ Set the production envs in EAS (dashboard → project → Environment variables 
 | `EXPO_PUBLIC_API_URL` | production API origin, e.g. `https://api.your-domain.com` |
 
 `.env.example` mirrors what CI needs. EAS store submissions: `eas submit --platform all --profile production`.
+
+### Web (Vercel / Next.js)
+
+`apps/web` is the canonical web app. The root `vercel.json` builds it (`npm run build --workspace @yuinx/web`, output `apps/web/.next`). Set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY` in the Vercel project. Expo web export (`npm run export:web`) remains available as a rollback path.
 
 ### Server (Fly.io)
 

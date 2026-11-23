@@ -1,15 +1,33 @@
 ## ezeay — Expo React Native app
 ## alway using best pratice and  expo reactnative skills 
 ## alway implement error handling and testing 
+## Monorepo layout (npm workspaces + Turbo)
+
+```
+apps/mobile/   Expo app (app/, component/, lib/, store/, assets/, app.json)
+apps/web/      Next.js web app (canonical web target)
+packages/      @yuinx/config, @yuinx/core, @yuinx/ui
+server/        Express API (own package + node_modules)
+db/, drizzle/  Drizzle schema + migrations (root, used by server)
+lib/, types/   temporary re-export shims → apps/mobile (Phase 3 moves to @yuinx/core)
+scripts/       root tooling (media generation, mascot web build)
+```
+
 ## Quick start
 
 ```bash
-npm install
-npx expo start          # dev server
-npx expo run:android    # bare build on device
-npx expo run:ios
-npm run lint            # expo lint (ESLint via eslint-config-expo)
+npm install                 # installs all workspaces + root
+npm run dev:mobile          # Expo dev server (apps/mobile)
+npm run dev:web             # Next dev server (apps/web)
+npm run dev:server          # Express API (server/)
+npm run android / ios       # native builds in apps/mobile
+npm run lint                # turbo run lint
+npm run typecheck           # turbo typecheck + server typecheck
+npm test                    # server suites + workspace tests
+npm run export:web          # Expo web export (rollback path, apps/mobile/dist)
 ```
+
+Run ad-hoc commands in a workspace with `npm run <script> --workspace @yuinx/mobile` or `npm --prefix server ...`. Do not `cd` in scripts.
 
 install test framework is configured if no test commands exist.
 
@@ -75,29 +93,29 @@ Do not install new libraries without approval.
 
 ## Architecture
 
-Use this folder structure:
+Mobile app structure lives under `apps/mobile/`:
 
 ```
 
-app/
-  (auth)/
-  (tabs)/
-components/
-constants/
-constants/
-data/
-hooks/
-lib/
-store/
-types/
-assets/
+apps/mobile/
+  app/
+    (auth)/
+    (tabs)/
+  component/
+  constants/
+  data/
+  hooks/
+  lib/
+  store/
+  types/
+  assets/
 
 ```
 
 **app/** is for routes and screens only. Screens compose components and
 call hooks or stores. They should not contain large reusable UI blocks
 or business logic.
-**components/** is for reusable UI. Create a component when it is
+**component/** is for reusable UI. Create a component when it is
 reused in multiple places, when it makes a screen easier to read, or
 when it represents a clear UI concept. Examples for this app:
 RealmsSection, StreakCarousel, ProfileStatsCard. Do not create components too early.
@@ -107,6 +125,8 @@ RealmsSection, StreakCarousel, ProfileStatsCard. Do not create components too ea
 profile (UserProfile in userStore), auth (user/loading/loadedOnce in AuthContext). Persist with AsyncStorage when needed.
 **lib/** holds external service helpers (clerk.ts, api.ts, cn.ts).
 Never expose secret keys here.
+The root `lib/` and `types/` only contain thin re-export shims for the
+server — add real code in `apps/mobile/`.
 
 ---
 
@@ -250,29 +270,32 @@ Before every feature:
 
 - **Expo SDK 57** with Expo Router (file-based routing); entrypoint `expo-router/entry`
 - **Auth**: Clerk (`@clerk/expo`) — primary auth provider. All auth flows go through Clerk.
-- **Data**: Neon Postgres via Drizzle ORM (`db/schema.ts`, `drizzle/`); API is the Express server in `server/`. Uploads use Cloudinary (`lib/cloudinary.ts`, `/api/uploads/cloudinary`).
-- **TypeScript**: `strict: true`, path alias `@/*` → `./*` (root).
+- **Data**: Neon Postgres via Drizzle ORM (`db/schema.ts`, `drizzle/`); API is the Express server in `server/`. Uploads use Cloudinary (`apps/mobile/lib/cloudinary.ts`, `/api/uploads/cloudinary`).
+- **TypeScript**: `strict: true`, path alias `@/*` → `apps/mobile/*` (mobile workspace only). Server resolves shared code through the root shims.
+- **Web**: `apps/web` is a Next.js app (App Router, `@clerk/nextjs`); served on Vercel via the root `vercel.json`.
 
 ## Routing
 
 ```
-app/_layout.tsx         → ClerkProvider → AuthProvider → Stack (auth guard)
-  app/index.tsx          → welcome/landing page
-  app/(auth)/
-    login.tsx            → sign in/up (email + Google/Apple OAuth)
-    onboarding.tsx     -> profile setup; created via the API (`POST /api/users`)
-  app/(tabs)/
-    _layout.tsx          → ResponsiveTabBar (Camp + Quests + Threads + Profile) with center Notes CTA
-    index.tsx            → dashboard with stats, courses, schedule
-    profile.tsx          → profile view + avatar upload via expo-image-picker
+apps/mobile/app/_layout.tsx  → ClerkProvider → AuthProvider → Stack (auth guard)
+  apps/mobile/app/index.tsx    → welcome/landing page
+  apps/mobile/app/(auth)/
+    login.tsx                  → sign in/up (email + Google/Apple OAuth)
+    onboarding.tsx             → profile setup; created via the API (`POST /api/users`)
+  apps/mobile/app/(tabs)/
+    _layout.tsx                → ResponsiveTabBar (Camp + Quests + Threads + Profile) with center Notes CTA
+    index.tsx                  → dashboard with stats, courses, schedule
+    profile.tsx                → profile view + avatar upload via expo-image-picker
 ```
+
+Next.js routes live in `apps/web/app/` (`/`, `/login`, `/signup`, `/onboarding`, `/app/*`).
 
 **Auth guard** (`_layout.tsx`): After sign-in → redirects to `/(tabs)`. After sign-out → redirects to `/login`.
 
 ## Codebase quirks
 
-- Components live in `component/` (not `components/`), assets in `assets/`.
-- `app/(tabs)/_layout.tsx` renders `ResponsiveTabBar` (`component/ResponsiveTabBar.tsx`) on compact screens and `AppSidebar` on wide screens. The center floating CTA currently opens Notes; it is being replaced by the AI Tutor.
+- Components live in `apps/mobile/component/` (not `components/`), assets in `apps/mobile/assets/`.
+- `apps/mobile/app/(tabs)/_layout.tsx` renders `ResponsiveTabBar` (`apps/mobile/component/ResponsiveTabBar.tsx`) on compact screens and `AppSidebar` on wide screens. The center floating CTA currently opens Notes; it is being replaced by the AI Tutor.
 
 ### Floating Bottom Tab Bar — Layout Spec
 
@@ -313,11 +336,11 @@ The tab bar uses these values for the floating container:
 - `login.tsx` imports Clerk hooks from both `@clerk/expo` (`useOAuth`) and `@clerk/expo/legacy` (`useSignIn`, `useSignUp`). Keep both patterns working until legacy is removed.
 - Clerk token cache: native uses `expo-secure-store`, web falls back to `localStorage` (`lib/tokenCache.ts`).
 - User profiles are loaded through `contexts/AuthContext.tsx` from the Express API (`/api/users/me`) and persisted in `store/userStore.ts`.
-- `.env` contains `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` — required for dev. Server env vars live in the repo `.env` (`NEON_DATABASE_URL`, `CLERK_SECRET_KEY`, `GEMINI_API_KEY`).
+- `apps/mobile/.env` contains `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (plus `EXPO_PUBLIC_API_URL`) — required for dev. `apps/web/.env.local` holds `NEXT_PUBLIC_*` + `CLERK_SECRET_KEY`. Server env vars live in the repo `.env` (`NEON_DATABASE_URL`, `CLERK_SECRET_KEY`, `GEMINI_API_KEY`).
 
 ## Import conventions
 
-Use project root-relative imports: `import { useAuth } from "../../contexts/AuthContext"` or `import { api } from "@/lib/api"` (via `@/*` alias).
+Use mobile-root-relative imports inside `apps/mobile`: `import { useAuth } from "../../contexts/AuthContext"` or `import { api } from "@/lib/api"` (alias `@/*` → `apps/mobile/*`). Do not import across workspaces except through `@yuinx/*` packages.
 
 ## Style conventions
 
@@ -341,6 +364,9 @@ Config is loaded once at startup — restart opencode after any changes. Project
 
 ## Corrections & Additions
 
+> Paths below use mobile-root notation. In this repo every `app/`, `component/`, `constants/`, `data/`, `hooks/`, `lib/`, `store/`, or `types/` path is under `apps/mobile/`; `server/`, `db/`, `drizzle/`, and `scripts/` stay at the repo root.
+
+- **Monorepo (Phase 2)**: the Expo app now lives in `apps/mobile`; root `lib/` + `types/` are thin re-export shims so `server/` keeps compiling. Add real code in `apps/mobile/`; replace shims with `@yuinx/core` in Phase 3. Web is `apps/web` (Next.js) and is the canonical web target; Expo web export remains as a rollback path.
 - **`app/(auth)/onboarding.tsx` exists.** Profile setup is handled there. Profile creation goes through `POST /api/users` — and the screen is wired into the auth flow.
 - **TabBar lives in `component/ResponsiveTabBar.tsx`** and is rendered by `app/(tabs)/_layout.tsx`; wide screens use `component/AppSidebar.tsx`.
 - **Mixed `.jsx`/`.tsx`** — all components are `.tsx`. Be aware when refactoring.

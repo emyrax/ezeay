@@ -68,10 +68,10 @@ test("navigation skips hidden steps", () => {
 test("progress uses the visible step count", () => {
   assert.deepEqual(getProgress("welcome", answers({ schoolType: "university" })), {
     current: 1,
-    total: 12,
-    ratio: 1 / 12,
+    total: 13,
+    ratio: 1 / 13,
   });
-  assert.equal(getProgress("ready", answers({ schoolType: "other" })).total, 10);
+  assert.equal(getProgress("ready", answers({ schoolType: "other" })).total, 11);
 });
 
 test("parseBirthdayDate rejects malformed and impossible dates", () => {
@@ -85,12 +85,12 @@ test("parseBirthdayDate rejects malformed and impossible dates", () => {
 test("name validation requires 2 to 40 characters", () => {
   assert.equal(
     validateStep("name", answers({ displayName: "A" })).displayName,
-    "Enter at least 2 characters.",
+    "onboarding.errors.nameMin",
   );
   assert.equal(validateStep("name", answers({ displayName: "Ama" })).displayName, undefined);
   assert.equal(
     validateStep("name", answers({ displayName: "a".repeat(41) })).displayName,
-    "Keep your name under 40 characters.",
+    "onboarding.errors.nameTooLong",
   );
 });
 
@@ -98,11 +98,11 @@ test("birthday is optional and enforces the age floor", () => {
   assert.deepEqual(validateStep("birthday", answers()), {});
   assert.equal(
     validateStep("birthday", answers({ birthday: "not-a-date" })).birthday,
-    "Use the format YYYY-MM-DD.",
+    "onboarding.errors.birthdayInvalid",
   );
   assert.equal(
     validateStep("birthday", answers({ birthday: birthdayYearsAgo(MIN_AGE - 1) })).birthday,
-    `Yuinx is for learners ${MIN_AGE} and older.`,
+    "onboarding.errors.ageTooYoung",
   );
   assert.equal(
     validateStep("birthday", answers({ birthday: birthdayYearsAgo(MIN_AGE) })).birthday,
@@ -110,18 +110,18 @@ test("birthday is optional and enforces the age floor", () => {
   );
   assert.equal(
     validateStep("birthday", answers({ birthday: "1900-01-01" })).birthday,
-    "Please check your date of birth.",
+    "onboarding.errors.birthdayCheck",
   );
 });
 
 test("country must be one of the supported African countries", () => {
   assert.equal(
     validateStep("country", answers()).country,
-    "Choose your country.",
+    "onboarding.errors.chooseCountry",
   );
   assert.equal(
     validateStep("country", answers({ country: "Atlantis" })).country,
-    "Choose a country from the list.",
+    "onboarding.errors.countryFromList",
   );
   assert.equal(validateStep("country", answers({ country: "Ghana" })).country, undefined);
 });
@@ -129,23 +129,23 @@ test("country must be one of the supported African countries", () => {
 test("subjects and goals require a non-empty capped selection", () => {
   assert.equal(
     validateStep("subjects", answers()).subjects,
-    "Pick at least one subject.",
+    "onboarding.errors.chooseSubjects",
   );
   assert.equal(
     validateStep("subjects", answers({ subjects: [" ", ""] })).subjects,
-    "Pick at least one subject.",
+    "onboarding.errors.chooseSubjects",
   );
   assert.equal(
     validateStep(
       "subjects",
       answers({ subjects: Array.from({ length: MAX_SUBJECTS + 1 }, (_, i) => `S${i}`) }),
     ).subjects,
-    `Pick up to ${MAX_SUBJECTS} subjects.`,
+    "onboarding.errors.tooManySubjects",
   );
   assert.equal(validateStep("subjects", answers({ subjects: ["Mathematics"] })).subjects, undefined);
   assert.equal(
     validateStep("goals", answers()).learningGoals,
-    "Pick at least one goal.",
+    "onboarding.errors.chooseGoal",
   );
 });
 
@@ -153,10 +153,11 @@ test("uniqueStrings trims and removes duplicates", () => {
   assert.deepEqual(uniqueStrings([" Math ", "Math", "", "Art"]), ["Math", "Art"]);
 });
 
-test("first incomplete step starts at name and completes at ready", () => {
-  assert.equal(getFirstIncompleteStepId(answers()), "name");
+test("first incomplete step starts at language and completes at ready", () => {
+  assert.equal(getFirstIncompleteStepId(answers()), "language");
 
   const complete = answers({
+    appLanguage: "en",
     displayName: "Ama",
     country: "Ghana",
     schoolType: "high_school",
@@ -169,11 +170,11 @@ test("first incomplete step starts at name and completes at ready", () => {
 test("resolveStepParam ignores hidden steps", () => {
   assert.equal(
     resolveStepParam("degree", answers({ schoolType: "high_school" })),
-    "name",
+    "language",
   );
   assert.equal(
     resolveStepParam("degree", answers({ schoolType: "university" })),
     "degree",
   );
-  assert.equal(resolveStepParam("bogus", answers()), "name");
+  assert.equal(resolveStepParam("bogus", answers()), "language");
 });

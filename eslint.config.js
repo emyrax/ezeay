@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'apps/**', 'packages/**', '.turbo/**'],
   },
   {
     // eslint-plugin-react-hooks v7 adds React Compiler lint rules. Several

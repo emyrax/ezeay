@@ -12,10 +12,11 @@ import {
 } from "./mascotNaming";
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const INPUT_DIR = path.join(ROOT, "assets", "mascot", "animated_mascot_mp4");
-const OUTPUT_DIR = path.join(ROOT, "assets", "mascot", "gamification");
+const MOBILE = path.join(ROOT, "apps", "mobile");
+const INPUT_DIR = path.join(MOBILE, "assets", "mascot", "animated_mascot_mp4");
+const OUTPUT_DIR = path.join(MOBILE, "assets", "mascot", "gamification");
 const MANIFEST_PATH = path.join(OUTPUT_DIR, "manifest.json");
-const REGISTRY_PATH = path.join(ROOT, "constants", "gamificationImages.ts");
+const REGISTRY_PATH = path.join(MOBILE, "constants", "gamificationImages.ts");
 const VISION_MODEL = "gemini-2.5-flash";
 
 const FIXED_NAMES = new Map<string, string>([

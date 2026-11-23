@@ -4,8 +4,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const SOURCE_DIR = path.join(ROOT, "assets", "mascot", "gamification");
-const VIDEO_DIR = path.join(ROOT, "assets", "mascot", "animated_mascot_mp4");
+const MOBILE = path.join(ROOT, "apps", "mobile");
+const SOURCE_DIR = path.join(MOBILE, "assets", "mascot", "gamification");
+const VIDEO_DIR = path.join(MOBILE, "assets", "mascot", "animated_mascot_mp4");
 const MANIFEST_PATH = path.join(SOURCE_DIR, "manifest.json");
 const OUTPUT_DIR = path.join(SOURCE_DIR, "web");
 

@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { isTabActive, isTabBarHidden } from "./navigation";
+
+test("camp is only active on the exact home path", () => {
+  assert.equal(isTabActive("/app", "/app"), true);
+  assert.equal(isTabActive("/app/quests", "/app"), false);
+});
+
+test("nested routes keep their section active", () => {
+  assert.equal(isTabActive("/app/quests", "/app/quests"), true);
+  assert.equal(isTabActive("/app/quests/abc", "/app/quests"), true);
+  assert.equal(isTabActive("/app/questx", "/app/quests"), false);
+});
+
+test("the tab bar hides on tutor routes", () => {
+  assert.equal(isTabBarHidden("/app/tutor"), true);
+  assert.equal(isTabBarHidden("/app/tutor/settings"), true);
+  assert.equal(isTabBarHidden("/app/quests"), false);
+});
