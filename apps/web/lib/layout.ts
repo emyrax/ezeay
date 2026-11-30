@@ -23,11 +23,14 @@ export const GUTTERS: Record<Breakpoint, number> = {
 };
 
 export const NAV = {
-  sidebarWidth: 96,
-  sidebarExpandedWidth: 260,
+  sidebarWidth: 88,
+  sidebarExpandedWidth: 272,
+  sidebarItemHeight: 52,
+  sidebarIconSize: 24,
   sidebarMinWidth: 1024,
   sidebarTabletMinWidth: 768,
-  tabBarHeight: 74,
+  tabBarHeight: 64,
+  tabBarRadius: 20,
   tabBarMaxWidth: 560,
   tabBarSideInset: 16,
   tabBarBottomInset: 24,

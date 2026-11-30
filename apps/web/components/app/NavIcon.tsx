@@ -57,7 +57,11 @@ export type NavIconName =
   | "alert-circle"
   | "minus"
   | "circle"
-  | "chevron-down";
+  | "chevron-down"
+  | "menu"
+  | "search"
+  | "mic"
+  | "paperclip";
 
 interface NavIconProps {
   name: NavIconName;
@@ -509,6 +513,32 @@ export default function NavIcon({
       return (
         <svg {...common}>
           <path d="m6 9 6 6 6-6" />
+        </svg>
+      );
+    case "menu":
+      return (
+        <svg {...common}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      );
+    case "search":
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="m16 16 4 4" />
+        </svg>
+      );
+    case "mic":
+      return (
+        <svg {...common}>
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
+        </svg>
+      );
+    case "paperclip":
+      return (
+        <svg {...common}>
+          <path d="m20 11-8.5 8.5a4 4 0 0 1-5.7-5.7l8.5-8.5a2.7 2.7 0 0 1 3.8 3.8l-8.5 8.5a1.4 1.4 0 0 1-2-2l7.8-7.8" />
         </svg>
       );
     default:

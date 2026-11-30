@@ -151,10 +151,7 @@ export default function MissionsSection({
     }
 
     if (key === "spin") {
-      const ok = useSpinStore.getState().useSpin();
-      if (ok) {
-        await markCompleted(mission, { grant: true, getToken });
-      }
+      useSpinStore.getState().openWheel();
       return;
     }
   };

@@ -5,6 +5,12 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@yuinx/core": [
+        "../../packages/core/src/index.ts"
+      ],
+      "@yuinx/core/*": [
+        "../../packages/core/src/*"
       ]
     }
   },

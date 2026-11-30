@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getBreakpoint, getGridColumns, getThreadsLayout } from "./responsive";
+import { NAV } from "./layout";
 
 test("mobile widths hide the sidebar", () => {
   const layout = getThreadsLayout(500);
@@ -13,14 +14,14 @@ test("tablet widths show a compact rail", () => {
   assert.equal(layout.showSidebar, true);
   assert.equal(layout.sidebarExpanded, false);
   assert.equal(layout.mode, "twoPane");
-  assert.equal(layout.sidebarWidth, 96);
+  assert.equal(layout.sidebarWidth, NAV.sidebarWidth);
 });
 
 test("laptop widths expand the sidebar", () => {
   const layout = getThreadsLayout(1300);
   assert.equal(layout.mode, "threePane");
   assert.equal(layout.sidebarExpanded, true);
-  assert.equal(layout.sidebarWidth, 260);
+  assert.equal(layout.sidebarWidth, NAV.sidebarExpandedWidth);
   assert.equal(layout.showRightRail, true);
 });
 

@@ -42,6 +42,16 @@ import type {
   TutorPersona,
   TutorMode,
 } from "../types/tutor";
+import type {
+  AgentChatInput,
+  AgentChatResponse,
+  AgentChatStreamDone,
+  AgentMemoryInput,
+  AgentMemoryRecord,
+  AgentMemoryUpdateInput,
+  AgentMemoryUploadInput,
+  AgentStep,
+} from "../types/agent";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -125,17 +135,18 @@ async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise
   return res.json() as Promise<T>;
 }
 
-export interface SseHandlers<TDone = void> {
-  onDelta: (text: string) => void;
+export interface SseHandlers<TDone = void, TStep = unknown> {
+  onDelta?: (text: string) => void;
+  onStep?: (step: TStep) => void;
   onDone: (payload: TDone) => void;
   onError: (message: string) => void;
 }
 
-async function readSse<TDone = void>(
+async function readSse<TDone = void, TStep = unknown>(
   path: string,
   body: string,
   headers: Record<string, string>,
-  handlers: SseHandlers<TDone>,
+  handlers: SseHandlers<TDone, TStep>,
   signal?: AbortSignal,
 ): Promise<void> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -178,9 +189,12 @@ async function readSse<TDone = void>(
         type?: string;
         text?: string;
         message?: string;
+        step?: TStep;
       };
       if (payload.type === "delta" && typeof payload.text === "string") {
-        handlers.onDelta(payload.text);
+        handlers.onDelta?.(payload.text);
+      } else if (payload.type === "step" && payload.step !== undefined) {
+        handlers.onStep?.(payload.step);
       } else if (payload.type === "done") {
         finished = true;
         handlers.onDone(payload as TDone);
@@ -629,6 +643,70 @@ export const webApi = {
         token,
         timeoutMs: 120_000,
       }),
+  },
+
+  agent: {
+    chat: (input: Omit<AgentChatInput, "stream">, token: string) =>
+      apiFetch<AgentChatResponse>("/api/agent/chat", {
+        method: "POST",
+        body: { ...input, stream: false },
+        token,
+        timeoutMs: 90_000,
+      }),
+
+    chatStream: (
+      input: Omit<AgentChatInput, "stream">,
+      token: string,
+      handlers: SseHandlers<AgentChatStreamDone, AgentStep>,
+      signal?: AbortSignal,
+    ) =>
+      readSse<AgentChatStreamDone, AgentStep>(
+        "/api/agent/chat",
+        JSON.stringify({ ...input, stream: true }),
+        {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        handlers,
+        signal,
+      ),
+
+    memories: {
+      list: (token: string) =>
+        apiFetch<{ memories: AgentMemoryRecord[] }>("/api/agent/memories", {
+          token,
+        }),
+
+      create: (data: AgentMemoryInput, token: string) =>
+        apiFetch<{ memory: AgentMemoryRecord }>("/api/agent/memories", {
+          method: "POST",
+          body: data,
+          token,
+        }),
+
+      update: (id: string, data: AgentMemoryUpdateInput, token: string) =>
+        apiFetch<{ memory: AgentMemoryRecord }>(
+          `/api/agent/memories/${encodeURIComponent(id)}`,
+          { method: "PUT", body: data, token },
+        ),
+
+      upload: (data: AgentMemoryUploadInput, token: string) =>
+        apiFetch<{ memory: AgentMemoryRecord; extractionFailed: boolean }>(
+          "/api/agent/memories/upload",
+          {
+            method: "POST",
+            body: data,
+            token,
+            timeoutMs: 180_000,
+          },
+        ),
+
+      remove: (id: string, token: string) =>
+        apiFetch<{ deleted: boolean }>(
+          `/api/agent/memories/${encodeURIComponent(id)}`,
+          { method: "DELETE", token },
+        ),
+    },
   },
 
   enrollCourse: (userId: string, courseId: string, token: string) =>

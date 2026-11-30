@@ -85,6 +85,12 @@ export default function OnboardingWizard() {
     setCurrentStepId(next);
     lastUrlStepRef.current = next;
     router.push(`/onboarding?step=${next}`, { scroll: false });
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 1023px)").matches
+    ) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   async function finish() {
@@ -145,6 +151,7 @@ export default function OnboardingWizard() {
   return (
     <OnboardingShell
       step={step}
+      answers={answers}
       progress={progress}
       isFirst={isFirst}
       isLast={isLast}

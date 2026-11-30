@@ -1,165 +1,318 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  DAILY_ACTIVITY_GOAL,
+  buildMonthGrid,
+  buildYearActivity,
+  getDayDetail,
+  shiftMonth,
+} from "@yuinx/core";
+import NavIcon from "../app/NavIcon";
+import ActivityDayDetail from "./ActivityDayDetail";
+import ActivityMonthGrid from "./ActivityMonthGrid";
+import ActivityYearGrid from "./ActivityYearGrid";
+import { ACTIVITY_LEVEL_COLORS } from "./activityColors";
 import { useThemeColors } from "../../hooks/useTheme";
-import { useUserStore } from "../../store/userStore";
-import { DAILY_ACTIVITY_GOAL, type DayActivity } from "../../data/stats";
+import type { ThemeColors } from "../../constants/themes";
+import type { DayActivity } from "../../data/stats";
 
 interface ContributionGraphProps {
   days: DayActivity[];
   loaded: boolean;
+  themeOverride?: ThemeColors;
+  title?: string;
+  subtitle?: string;
+  initialRange?: Range;
 }
 
-const CELL = 11;
-const GAP = 3;
-const WEEKS = 13;
+type Range = "month" | "year";
 
-function dayKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
+interface Cursor {
+  year: number;
+  month: number;
 }
 
-export default function ContributionGraph({ days, loaded }: ContributionGraphProps) {
-  const theme = useThemeColors();
-  const profile = useUserStore((s) => s.profile);
+export default function ContributionGraph({
+  days,
+  loaded,
+  themeOverride,
+  title = "Activity",
+  subtitle,
+  initialRange = "month",
+}: ContributionGraphProps) {
+  const defaultTheme = useThemeColors();
+  const theme = themeOverride ?? defaultTheme;
+  const [range, setRange] = useState<Range>(initialRange);
+  const [today, setToday] = useState<Date | null>(null);
+  const [cursor, setCursor] = useState<Cursor | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const firstName = profile?.displayName?.trim().split(/\s+/)[0] || "Scholar";
+  useEffect(() => {
+    const now = new Date();
+    setToday(now);
+    setCursor({ year: now.getUTCFullYear(), month: now.getUTCMonth() });
+  }, []);
 
-  const { weeks, activeDays, total } = useMemo(() => {
-    const counts = new Map(days.map((d) => [d.date, d.count]));
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  const monthGrid = useMemo(() => {
+    if (!cursor || !today) return null;
+    return buildMonthGrid(cursor.year, cursor.month, days, today);
+  }, [cursor, today, days]);
 
-    const end = new Date(today);
-    end.setDate(end.getDate() + (6 - end.getDay()));
-    const start = new Date(end);
-    start.setDate(end.getDate() - (WEEKS * 7 - 1));
+  const yearMonths = useMemo(() => {
+    if (!cursor || !today) return null;
+    return buildYearActivity(cursor.year, days, today);
+  }, [cursor, today, days]);
 
-    const grid: { key: string; count: number; future: boolean }[][] = [];
-    const cursor = new Date(start);
-    let active = 0;
-    let sum = 0;
+  const detail = useMemo(() => {
+    if (!selectedKey) return null;
+    return getDayDetail(selectedKey, days, DAILY_ACTIVITY_GOAL);
+  }, [selectedKey, days]);
 
-    for (let w = 0; w < WEEKS; w += 1) {
-      const week: { key: string; count: number; future: boolean }[] = [];
-      for (let d = 0; d < 7; d += 1) {
-        const key = dayKey(cursor);
-        const future = cursor > end;
-        const count = future ? 0 : counts.get(key) ?? 0;
-        if (!future && count > 0) {
-          active += 1;
-          sum += count;
-        }
-        week.push({ key, count, future });
-        cursor.setDate(cursor.getDate() + 1);
-      }
-      grid.push(week);
-    }
-
-    return { weeks: grid, activeDays: active, total: sum };
-  }, [days]);
-
-  const emptyColor = theme.surfaceAlt;
-  const levelColors = ["#1E5FBF", "#2d8dfc", "#38BDF8", "#7DD3FC"];
-
-  const colorFor = (count: number): string => {
-    if (count <= 0) return emptyColor;
-    const ratio = count / DAILY_ACTIVITY_GOAL;
-    if (ratio >= 1) return levelColors[3];
-    if (ratio >= 0.66) return levelColors[2];
-    if (ratio >= 0.33) return levelColors[1];
-    return levelColors[0];
+  const handleSelect = (key: string) => {
+    setSelectedKey((prev) => (prev === key ? null : key));
   };
 
-  const width = WEEKS * (CELL + GAP);
-  const height = 7 * (CELL + GAP);
+  const cardStyle = {
+    borderRadius: 24,
+    border: `1px solid ${theme.border}`,
+    background: theme.surface,
+    padding: 18,
+  };
 
-  return (
-    <section
+  if (!today || !cursor || !monthGrid || !yearMonths) {
+    return (
+      <section style={cardStyle}>
+        <div
+          style={{
+            fontSize: 18,
+            fontWeight: 800,
+            color: theme.text,
+            letterSpacing: -0.4,
+          }}
+        >
+          {title}
+        </div>
+        <div style={{ fontSize: 13, color: theme.textSecondary, marginTop: 2 }}>
+          Loading your activity…
+        </div>
+        <div
+          style={{
+            height: 140,
+            marginTop: 14,
+            borderRadius: 16,
+            background: theme.surfaceAlt,
+          }}
+        />
+      </section>
+    );
+  }
+
+  const todayYear = today.getUTCFullYear();
+  const todayMonth = today.getUTCMonth();
+  const canNextMonth =
+    cursor.year < todayYear ||
+    (cursor.year === todayYear && cursor.month < todayMonth);
+  const canNextYear = cursor.year < todayYear;
+
+  const yearTotal = yearMonths.reduce((sum, month) => sum + month.total, 0);
+  const yearActiveDays = yearMonths.reduce(
+    (sum, month) => sum + month.activeDays,
+    0,
+  );
+
+  const navButton = (
+    label: string,
+    icon: "chevron-left" | "chevron-right",
+    disabled: boolean,
+    onClick: () => void,
+  ) => (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
       style={{
-        borderRadius: 24,
+        width: 28,
+        height: 28,
+        borderRadius: 9,
         border: `1px solid ${theme.border}`,
-        background: theme.surface,
-        padding: 18,
+        background: theme.surfaceAlt,
+        color: disabled ? theme.textMuted : theme.text,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.45 : 1,
+        padding: 0,
       }}
     >
+      <NavIcon name={icon} size={14} />
+    </button>
+  );
+
+  return (
+    <section style={cardStyle}>
       <div
         style={{
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
           gap: 12,
-          marginBottom: 14,
+          marginBottom: 12,
         }}
       >
         <div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: theme.text, letterSpacing: -0.4 }}>
-            Hello, {firstName}
+          <div
+            style={{
+              fontSize: 18,
+              fontWeight: 800,
+              color: theme.text,
+              letterSpacing: -0.4,
+            }}
+          >
+            {title}
           </div>
-          <div style={{ fontSize: 12, color: theme.textMuted, marginTop: 3 }}>
-            {loaded
-              ? total > 0
-                ? `${total} actions across ${activeDays} active day${activeDays === 1 ? "" : "s"}`
-                : "Ready for today's session?"
-              : "Loading your activity…"}
+          <div
+            style={{ fontSize: 13, color: theme.textSecondary, marginTop: 2 }}
+          >
+            {subtitle ??
+              (loaded ? "Your learning consistency" : "Syncing your activity…")}
           </div>
         </div>
+
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            padding: "5px 9px",
-            borderRadius: 99,
-            background: theme.surfaceAlt,
-            border: `1px solid ${theme.border}`,
-            fontSize: 10,
-            fontWeight: 700,
-            color: theme.textMuted,
-            whiteSpace: "nowrap",
-          }}
+          role="tablist"
+          aria-label="Activity range"
+          style={{ display: "flex", gap: 6, flexShrink: 0 }}
         >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: 99,
-              background: theme.tabActive,
-            }}
-          />
-          LAST {WEEKS} WEEKS
+          {(
+            [
+              { key: "month" as const, label: "Month" },
+              { key: "year" as const, label: "Year" },
+            ] as const
+          ).map((option) => {
+            const active = range === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setRange(option.key);
+                  setSelectedKey(null);
+                }}
+                style={{
+                  borderRadius: 16,
+                  border: `1px solid ${
+                    active ? theme.tabActive : theme.border
+                  }`,
+                  background: active ? theme.tabActive : "transparent",
+                  color: active ? "#FFFFFF" : theme.tabInactive,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: "6px 12px",
+                  cursor: "pointer",
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div style={{ overflowX: "auto", paddingBottom: 4 }}>
-        <svg
-          width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label="Learning activity over the last 13 weeks"
-          style={{ display: "block", minWidth: width }}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          marginBottom: 12,
+        }}
+      >
+        {navButton(
+          range === "month" ? "Previous month" : "Previous year",
+          "chevron-left",
+          false,
+          () => {
+            if (range === "month") {
+              setCursor(shiftMonth(cursor.year, cursor.month, -1));
+            } else {
+              setCursor({ ...cursor, year: cursor.year - 1 });
+            }
+            setSelectedKey(null);
+          },
+        )}
+
+        <div
+          style={{
+            minWidth: 0,
+            flex: 1,
+            textAlign: "center",
+            fontSize: 13,
+            fontWeight: 700,
+            color: theme.text,
+            whiteSpace: "nowrap",
+          }}
         >
-          {weeks.map((week, wi) =>
-            week.map((day, di) => (
-              <rect
-                key={day.key}
-                x={wi * (CELL + GAP)}
-                y={di * (CELL + GAP)}
-                width={CELL}
-                height={CELL}
-                rx={2.6}
-                fill={day.future ? "transparent" : colorFor(day.count)}
-                stroke={day.future ? "transparent" : "rgba(148,163,184,0.12)"}
-                strokeWidth={0.5}
-              >
-                <title>
-                  {day.key}: {day.count} action{day.count === 1 ? "" : "s"}
-                </title>
-              </rect>
-            )),
-          )}
-        </svg>
+          {range === "month" ? monthGrid.label : String(cursor.year)}
+        </div>
+
+        {navButton(
+          range === "month" ? "Next month" : "Next year",
+          "chevron-right",
+          range === "month" ? !canNextMonth : !canNextYear,
+          () => {
+            if (range === "month" && canNextMonth) {
+              setCursor(shiftMonth(cursor.year, cursor.month, 1));
+            } else if (range === "year" && canNextYear) {
+              setCursor({ ...cursor, year: cursor.year + 1 });
+            }
+            setSelectedKey(null);
+          },
+        )}
       </div>
+
+      {range === "year" ? (
+        <div
+          style={{
+            fontSize: 10,
+            fontWeight: 600,
+            color: theme.textMuted,
+            marginBottom: 12,
+          }}
+        >
+          {yearTotal} {yearTotal === 1 ? "activity" : "activities"} ·{" "}
+          {yearActiveDays} active {yearActiveDays === 1 ? "day" : "days"}
+        </div>
+      ) : null}
+
+      <div aria-live="polite">
+        {detail ? (
+          <ActivityDayDetail
+            detail={detail}
+            onClose={() => setSelectedKey(null)}
+            themeOverride={themeOverride}
+          />
+        ) : null}
+      </div>
+
+      {range === "month" ? (
+        <ActivityMonthGrid
+          grid={monthGrid}
+          selectedKey={selectedKey}
+          onSelect={handleSelect}
+          themeOverride={themeOverride}
+        />
+      ) : (
+        <ActivityYearGrid
+          months={yearMonths}
+          selectedKey={selectedKey}
+          onSelect={handleSelect}
+          themeOverride={themeOverride}
+        />
+      )}
 
       <div
         style={{
@@ -167,13 +320,21 @@ export default function ContributionGraph({ days, loaded }: ContributionGraphPro
           alignItems: "center",
           justifyContent: "flex-end",
           gap: 6,
-          marginTop: 10,
+          marginTop: 12,
           fontSize: 10,
           color: theme.textMuted,
         }}
       >
         <span>Less</span>
-        {[emptyColor, ...levelColors].map((color) => (
+        <span
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: 3,
+            background: theme.surfaceAlt,
+          }}
+        />
+        {ACTIVITY_LEVEL_COLORS.map((color) => (
           <span
             key={color}
             style={{

@@ -35,6 +35,17 @@ import MascotAnimation from "../../component/MascotAnimation";
 import ProgressBar from "../../component/ProgressBar";
 import QuestOverviewCard from "../../component/QuestOverviewCard";
 import {
+  CourseProgressPair,
+  ProfileCard,
+  SpecialChallengesCard,
+  WeeklyStreakCard,
+} from "../../component/quest/QuestRailCards";
+import {
+  HackathonCarousel,
+  RecentActivity,
+  RecommendedChallenges,
+} from "../../component/quest/QuestCarousels";
+import {
   CONTENT_WIDTHS,
   DIALOG_WIDTHS,
   QUEST_CARD_MIN_WIDTH,
@@ -725,6 +736,11 @@ export default function QuestsScreen() {
                   </View>
                 </View>
               </View>
+            </View>
+
+            <View style={styles.questDashboardTop}>
+              <ProfileCard />
+              <WeeklyStreakCard />
             </View>
 
             {isWebWide ? (
@@ -1727,6 +1743,17 @@ export default function QuestsScreen() {
                 </>
               )}
 
+            <View style={styles.questDashboardBottom}>
+              <HackathonCarousel />
+              <RecommendedChallenges />
+              <RecentActivity />
+              <CourseProgressPair
+                inProgress={questStats.inProgress}
+                completed={questStats.completed}
+              />
+              <SpecialChallengesCard />
+            </View>
+
             <View style={{ height: tabBarInset }} />
           </View>
         </ScrollView>
@@ -1876,6 +1903,16 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: CONTENT_WIDTHS.wide,
     alignSelf: "center",
+  },
+  questDashboardTop: {
+    paddingHorizontal: 20,
+    marginTop: 16,
+    gap: 12,
+  },
+  questDashboardBottom: {
+    paddingHorizontal: 20,
+    marginTop: 24,
+    gap: 22,
   },
   headerRow: {
     flexDirection: "row",

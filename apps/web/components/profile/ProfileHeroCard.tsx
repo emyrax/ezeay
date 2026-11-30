@@ -488,29 +488,7 @@ export default function ProfileHeroCard({
               Share
             </button>
 
-            <button
-              type="button"
-              onClick={onSettings}
-              aria-label="Open settings"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                padding: "10px 16px",
-                borderRadius: 999,
-                border: `1px solid ${theme.borderLight}`,
-                background: theme.surfaceAlt,
-                color: theme.text,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              <NavIcon name="settings" size={16} color={theme.text} />
-              Settings
-            </button>
-          </div>
+</div>
         </div>
       </div>
     </div>

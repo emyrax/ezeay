@@ -1,25 +1,25 @@
 import { create } from "zustand";
+import {
+  ALL_MISSION_KEYS,
+  MISSION_DEFS,
+  MISSION_ORDER,
+  computeCycleKey,
+  getCycleLabel,
+} from "@yuinx/core";
+import type { MissionCompletion, MissionDef, MissionKey } from "@yuinx/core";
 import { readJSON, writeJSON } from "../lib/storage";
 import { useUserStore } from "./userStore";
 
 const STORAGE_KEY = "yuinx_missions_v1";
 
-export const MISSION_ORDER = ["checkin", "bounty", "spin", "share"] as const;
-export type MissionKey = (typeof MISSION_ORDER)[number];
-
-export interface MissionDef {
-  key: MissionKey;
-  title: string;
-  icon: string;
-  description: string;
-  xp: number;
-  coins: number;
-}
-
-interface MissionCompletion {
-  rewarded: boolean;
-  at: number;
-}
+export {
+  ALL_MISSION_KEYS,
+  MISSION_DEFS,
+  MISSION_ORDER,
+  computeCycleKey,
+  getCycleLabel,
+};
+export type { MissionDef, MissionKey };
 
 interface MissionState {
   cycleKey: string | null;
@@ -47,66 +47,6 @@ interface MissionStore extends MissionState {
   ) => Promise<void>;
   dismissReward: () => void;
   reset: () => void;
-}
-
-export const ALL_MISSION_KEYS: MissionKey[] = [...MISSION_ORDER];
-
-export const MISSION_DEFS: MissionDef[] = [
-  {
-    key: "checkin",
-    title: "Daily check-in",
-    icon: "calendar-check",
-    description: "Check in to keep your streak alive",
-    xp: 10,
-    coins: 5,
-  },
-  {
-    key: "bounty",
-    title: "Plan your day",
-    icon: "target",
-    description: "Claim a bounty to set today's focus",
-    xp: 20,
-    coins: 10,
-  },
-  {
-    key: "spin",
-    title: "Take a spin",
-    icon: "refresh",
-    description: "Spin the wheel for a bonus",
-    xp: 5,
-    coins: 2,
-  },
-  {
-    key: "share",
-    title: "Share knowledge",
-    icon: "users",
-    description: "Share a course with the community",
-    xp: 15,
-    coins: 8,
-  },
-];
-
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-export function computeCycleKey(now: Date = new Date()): string {
-  const hour = now.getHours();
-  const d = new Date(now);
-  let suffix = "AM";
-  if (hour >= 18) {
-    suffix = "PM";
-  } else if (hour < 6) {
-    d.setDate(d.getDate() - 1);
-    suffix = "PM";
-  }
-  const dateKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return `${dateKey}:${suffix}`;
-}
-
-export function getCycleLabel(cycleKey: string | null): string {
-  if (!cycleKey) return "";
-  return cycleKey.endsWith(":AM") ? "Morning" : "Evening";
 }
 
 function persistState(

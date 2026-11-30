@@ -189,6 +189,7 @@ export function supportsGrade(value: string): boolean {
 export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: "welcome",
+    act: "origin",
     eyebrow: "Welcome to Yuinx",
     title: "Let's build your learning path",
     subtitle:
@@ -196,6 +197,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "language",
+    act: "identity",
     eyebrow: "Your language",
     title: "Which language should we use?",
     subtitle:
@@ -203,12 +205,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "name",
+    act: "identity",
     eyebrow: "Make it personal",
     title: "What should we call you?",
     subtitle: "This is the name you’ll see across your camp and profile.",
   },
   {
     id: "birthday",
+    act: "identity",
     eyebrow: "About you",
     title: "When were you born?",
     subtitle: "This helps us keep the experience age-appropriate.",
@@ -216,12 +220,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "country",
+    act: "home",
     eyebrow: "Your corner of Africa",
     title: "Where are you learning from?",
     subtitle: "Pick your country so we can shape examples around your world.",
   },
   {
     id: "region",
+    act: "home",
     eyebrow: "Make it local",
     title: "Which region or city?",
     subtitle: "Optional, but it helps us make your path feel closer to home.",
@@ -229,12 +235,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "schoolType",
+    act: "home",
     eyebrow: "Your learning stage",
     title: "Where are you learning right now?",
     subtitle: "We’ll use this to pitch courses at the right level.",
   },
   {
     id: "school",
+    act: "home",
     eyebrow: "Your learning home",
     title: "What school do you attend?",
     subtitle: "Optional. Add a school, university, or training centre.",
@@ -242,6 +250,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "grade",
+    act: "home",
     eyebrow: "Your level",
     title: "Which year are you in?",
     subtitle: "Choose the closest match. You can change this later.",
@@ -249,6 +258,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "degree",
+    act: "home",
     eyebrow: "Your programme",
     title: "What are you studying?",
     subtitle: "Tell us your degree level and field of study.",
@@ -256,24 +266,28 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: "subjects",
+    act: "curiosity",
     eyebrow: "Your curiosity",
     title: "Pick your subjects",
     subtitle: "Choose up to six. These shape your first quests.",
   },
   {
     id: "goals",
+    act: "curiosity",
     eyebrow: "Your direction",
     title: "What do you want to achieve?",
     subtitle: "Pick up to six goals. We’ll keep your path pointed at them.",
   },
   {
     id: "targetLanguage",
+    act: "curiosity",
     eyebrow: "Your new language",
     title: "Which language do you want to learn?",
     subtitle: "We'll build courses and challenges around this language.",
   },
   {
     id: "ready",
+    act: "launch",
     eyebrow: "Your path is ready",
     title: "One last step",
     subtitle:

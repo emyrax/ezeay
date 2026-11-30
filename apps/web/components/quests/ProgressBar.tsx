@@ -23,6 +23,8 @@ export default function ProgressBar({
         borderRadius: 99,
         background: trackColor,
         overflow: "hidden",
+        boxShadow:
+          "inset 0 1px 2px rgba(0,0,0,0.28), inset 0 -1px 0 rgba(255,255,255,0.08)",
       }}
     >
       <div
@@ -31,6 +33,11 @@ export default function ProgressBar({
           height: "100%",
           borderRadius: 99,
           background: `linear-gradient(90deg,${filledColors[0]},${filledColors[1]})`,
+          backgroundImage: `linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0) 60%), linear-gradient(90deg,${filledColors[0]},${filledColors[1]})`,
+          boxShadow:
+            percent > 0
+              ? `0 0 8px ${filledColors[1]}55, inset 0 1px 0 rgba(255,255,255,0.4)`
+              : "inset 0 1px 0 rgba(255,255,255,0.4)",
           transition: "width 240ms ease",
         }}
       />

@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import NavIcon from "../../../../components/app/NavIcon";
 import ProgressBar from "../../../../components/quests/ProgressBar";
 import { useProfile } from "../../../../lib/profile";
+import { friendlyError, webApi } from "../../../../lib/api";
 import { useThemeColors } from "../../../../hooks/useTheme";
 import { useTabBarInset } from "../../../../hooks/useTabBarInset";
 import { useCourseStore } from "../../../../store/courseStore";
 import { useEnrollmentStore } from "../../../../store/courseEnrollmentStore";
+import { chapterCountOf } from "../../../../lib/course/chapterCount";
 
 export default function CourseDetailPage() {
   const params = useParams<{ courseId: string }>();
@@ -28,31 +30,105 @@ export default function CourseDetailPage() {
   );
 
   const course = courses.find((c) => c.id === courseId);
+  const upsertCourse = useCourseStore((s) => s.upsertCourse);
+
+  const [healing, setHealing] = useState(false);
+  const [healError, setHealError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (profile) fetchCourses(profile.uid, getToken);
   }, [profile, getToken, fetchCourses]);
 
+  useEffect(() => {
+    if (course || !profile || !courseId) return;
+    let cancelled = false;
+    setHealing(true);
+    setHealError(null);
+    (async () => {
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Your session expired. Please sign in again.");
+        const fetched = await webApi.getCourse(courseId, token);
+        if (!cancelled) upsertCourse(fetched);
+      } catch (err) {
+        if (!cancelled) setHealError(friendlyError(err));
+      } finally {
+        if (!cancelled) setHealing(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [course, profile, courseId, getToken, upsertCourse, attempt]);
+
   if (!course) {
+    const pending = healing || !loaded;
     return (
       <div
         style={{
           flex: 1,
+          minHeight: "60vh",
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
+          gap: 14,
           color: theme.textMuted,
           fontSize: 14,
           padding: 24,
+          textAlign: "center",
         }}
       >
-        {loaded ? "Quest not found." : "Loading quest…"}
+        <Link
+          href="/app/quests"
+          style={{
+            alignSelf: "flex-start",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            color: theme.textMuted,
+            fontSize: 12,
+            fontWeight: 700,
+            textDecoration: "none",
+          }}
+        >
+          <NavIcon name="chevron-left" size={14} color={theme.textMuted} />
+          Back to quests
+        </Link>
+        <div style={{ marginTop: "auto" }}>
+          {pending
+            ? "Loading quest…"
+            : healError
+              ? healError
+              : "Quest not found."}
+        </div>
+        {!pending ? (
+          <button
+            type="button"
+            onClick={() => setAttempt((value) => value + 1)}
+            style={{
+              marginTop: 4,
+              marginBottom: "auto",
+              padding: "8px 18px",
+              borderRadius: 12,
+              border: `1px solid ${theme.border}`,
+              background: theme.surfaceAlt,
+              color: theme.text,
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Try again
+          </button>
+        ) : null}
       </div>
     );
   }
 
   const progress = enrollment?.progress ?? course.progress ?? 0;
-  const chapterCount = course.chapters?.length ?? course.totalChapters ?? 0;
+  const chapterCount = chapterCountOf(course);
 
   return (
     <div
@@ -77,7 +153,7 @@ export default function CourseDetailPage() {
           marginBottom: 14,
         }}
       >
-        <NavIcon name="chevron-right" size={14} color={theme.textMuted} />
+        <NavIcon name="chevron-left" size={14} color={theme.textMuted} />
         Back to quests
       </Link>
 

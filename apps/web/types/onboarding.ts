@@ -43,8 +43,24 @@ export type OnboardingErrorKey =
 
 export type OnboardingErrors = Partial<Record<OnboardingErrorKey, string>>;
 
+export type OnboardingActId =
+  | "origin"
+  | "identity"
+  | "home"
+  | "curiosity"
+  | "launch";
+
+export interface OnboardingAct {
+  id: OnboardingActId;
+  label: string;
+  title: string;
+  description: string;
+  icon: string;
+}
+
 export interface OnboardingStep {
   id: OnboardingStepId;
+  act: OnboardingActId;
   eyebrow: string;
   title: string;
   subtitle: string;

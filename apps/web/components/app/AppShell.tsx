@@ -6,8 +6,13 @@ import { useProfile } from "../../lib/profile";
 import { useUserStore } from "../../store/userStore";
 import { useResponsive } from "../../hooks/useResponsive";
 import { useThemeColors } from "../../hooks/useTheme";
-import { isTabBarHidden } from "../../lib/navigation";
+import {
+  isCoachRoute,
+  isQuestDashboardRoute,
+  isTabBarHidden,
+} from "../../lib/navigation";
 import AppSidebar from "./AppSidebar";
+import SpinWheel from "../camp/SpinWheel";
 import TabBar from "./TabBar";
 import ThemeToggle from "./ThemeToggle";
 
@@ -16,6 +21,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { showSidebar } = useResponsive();
   const hideTabBar = isTabBarHidden(pathname);
+  const hideThemeToggle = isCoachRoute(pathname);
+  const renderSidebar = showSidebar && !isQuestDashboardRoute(pathname);
   const { profile } = useProfile();
   const setUserProfile = useUserStore((s) => s.setProfile);
 
@@ -33,7 +40,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         fontFamily: "var(--font-app)",
       }}
     >
-      {showSidebar ? <AppSidebar /> : null}
+      {renderSidebar ? <AppSidebar /> : null}
 
       <div
         style={{
@@ -44,7 +51,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           position: "relative",
         }}
       >
-        {!showSidebar && pathname !== "/app" ? (
+        {!showSidebar && pathname !== "/app" && !hideThemeToggle ? (
           <div
             style={{
               position: "fixed",
@@ -61,6 +68,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {!showSidebar && !hideTabBar ? <TabBar /> : null}
+
+      <SpinWheel />
     </div>
   );
 }

@@ -4,48 +4,38 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import NavIcon from "../../../components/app/NavIcon";
-import ProgressBar from "../../../components/quests/ProgressBar";
+import QuestGlyph3D from "../../../components/quest/QuestGlyph3D";
+import { iconTile3D } from "../../../components/quest/questVisuals";
+import QuestSidebar from "../../../components/quest/QuestSidebar";
+import QuestRightRail, {
+  ProfileSummary,
+  WeeklyStreak,
+  SpecialChallenges,
+} from "../../../components/quest/QuestRightRail";
 import QuestOverviewCard from "../../../components/quests/QuestOverviewCard";
+import {
+  CourseResumeCarousel,
+  HackathonCarousel,
+} from "../../../components/quest/QuestCarousels";
+import { QUEST_LAYOUT } from "../../../components/quest/questData";
 import { useProfile } from "../../../lib/profile";
 import { friendlyError, webApi, type ApiUserProfile } from "../../../lib/api";
+import { normalizeProgress } from "../../../lib/quest/courseCardMetrics";
 import { useThemeColors } from "../../../hooks/useTheme";
 import { useResponsive } from "../../../hooks/useResponsive";
 import { useTabBarInset } from "../../../hooks/useTabBarInset";
 import { useCourseStore } from "../../../store/courseStore";
 import { useEnrollmentStore } from "../../../store/courseEnrollmentStore";
 import type { Course } from "../../../types/course";
-import type { CourseEnrollment } from "../../../types/courseEnrollment";
 import type { GenerateCourseInput } from "../../../types/courseGeneration";
 
 const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"] as const;
-const PAGE_SIZE = 9;
 
 function normalizeCategory(value: string): string {
   return value
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
-}
-
-function formatCourseAge(iso: string): string {
-  const created = new Date(iso).getTime();
-  if (!Number.isFinite(created)) return "";
-  const days = Math.floor((Date.now() - created) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "1d ago";
-  if (days < 30) return `${days}d ago`;
-  const months = Math.floor(days / 30);
-  return `${months}mo ago`;
-}
-
-function difficultyColors(difficulty: string): [string, string] {
-  if (difficulty === "Intermediate") {
-    return ["rgba(255,152,0,0.55)", "rgba(139,92,246,0.55)"];
-  }
-  if (difficulty === "Advanced") {
-    return ["rgba(244,67,54,0.55)", "rgba(236,72,153,0.55)"];
-  }
-  return ["rgba(76,175,80,0.55)", "rgba(6,182,212,0.55)"];
 }
 
 function buildLearnerContext(profile: ApiUserProfile): string | undefined {
@@ -71,7 +61,6 @@ export default function QuestsPage() {
   const tabBarInset = useTabBarInset(98);
 
   const courses = useCourseStore((s) => s.courses);
-  const generating = useCourseStore((s) => s.generating);
   const courseError = useCourseStore((s) => s.error);
   const fetchCourses = useCourseStore((s) => s.fetchCourses);
   const generateCourse = useCourseStore((s) => s.generateCourse);
@@ -88,7 +77,6 @@ export default function QuestsPage() {
 
   const [searchText, setSearchText] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [createOpen, setCreateOpen] = useState(false);
 
   const [description, setDescription] = useState("");
@@ -213,12 +201,15 @@ export default function QuestsPage() {
     });
   }, [userCourses, searchText, activeFilter, getEnrollmentForCourse]);
 
-  const paginatedCourses = filteredCourses.slice(0, visibleCount);
-  const hasMore = paginatedCourses.length < filteredCourses.length;
   const isEnrolledFilter = activeFilter === "enrolled";
   const showEnrolledSection =
     (activeFilter === "all" || isEnrolledFilter) &&
     (enrolledCourses.length > 0 || isEnrolledFilter);
+
+  const getCourseProgress = (course: Course) =>
+    normalizeProgress(
+      getEnrollmentForCourse(course.id)?.progress ?? course.progress,
+    );
 
   const openCreate = () => {
     setFormError(null);
@@ -268,7 +259,6 @@ export default function QuestsPage() {
     setDescription("");
     setSearchText("");
     setActiveFilter("all");
-    setVisibleCount(PAGE_SIZE);
     setCreateOpen(false);
     setSubmitting(false);
     generateCourse(input, getToken);
@@ -288,54 +278,85 @@ export default function QuestsPage() {
   };
 
   const wide = width >= 768;
+  const isDesktop = width >= 1280;
+  const isTablet = width >= 768 && width < 1280;
+  const isPhone = width < 768;
 
   return (
     <div
       style={{
         width: "100%",
-        maxWidth: 1180,
-        margin: "0 auto",
-        padding: wide ? "24px 24px" : "16px 16px",
+        padding: isPhone ? "14px 14px" : "18px 20px",
         paddingBottom: tabBarInset + 24,
       }}
     >
-      <style>{`@keyframes yuinx-spin{to{transform:rotate(360deg)}}@keyframes yuinx-pulse{0%,100%{opacity:.45}50%{opacity:.9}}`}</style>
+      <style>{`@keyframes yuinx-spin{to{transform:rotate(360deg)}}@keyframes yuinx-pulse{0%,100%{opacity:.45}50%{opacity:.9}}.quest-lift{transition:transform .18s ease, box-shadow .18s ease}.quest-lift:hover{transform:translateY(-2px)}@media (prefers-reduced-motion: reduce){.quest-lift{transition:none}.quest-lift:hover{transform:none}}`}</style>
 
+      <div
+        style={{
+          display: isDesktop ? "grid" : "flex",
+          gridTemplateColumns: isDesktop
+            ? `${QUEST_LAYOUT.sidebarWidth}px minmax(0,1fr) ${QUEST_LAYOUT.rightRailWidth}px`
+            : undefined,
+          flexDirection: isPhone ? "column" : "row",
+          alignItems: "flex-start",
+          gap: 18,
+          maxWidth: 1480,
+          margin: "0 auto",
+        }}
+      >
+        {!isPhone ? <QuestSidebar compact={isTablet} /> : null}
+
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            gap: 20,
+          }}
+        >
       <div
         style={{
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: 16,
           marginBottom: 18,
         }}
       >
-        <div>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 800,
-              letterSpacing: 1.2,
-              textTransform: "uppercase",
-              color: theme.textMuted,
-            }}
-          >
-            Quest log
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={iconTile3D(theme.accent, theme.primary, wide ? 52 : 46, 16)}>
+            <QuestGlyph3D name="compass" size={wide ? 30 : 26} />
           </div>
-          <h1
-            style={{
-              margin: "4px 0 0",
-              fontSize: wide ? 30 : 25,
-              fontWeight: 800,
-              letterSpacing: -0.8,
-              color: theme.text,
-            }}
-          >
-            My AI Quests
-          </h1>
-          <p style={{ margin: "6px 0 0", fontSize: 13, color: theme.textSecondary }}>
-            Build a learning path around what you&apos;re curious about.
-          </p>
+          <div>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: 1.2,
+                textTransform: "uppercase",
+                color: theme.textMuted,
+              }}
+            >
+              Quest log
+            </div>
+            <h1
+              style={{
+                margin: "4px 0 0",
+                fontSize: wide ? 30 : 25,
+                fontWeight: 800,
+                letterSpacing: -0.8,
+                color: theme.text,
+              }}
+            >
+              My AI Quests
+            </h1>
+            <p style={{ margin: "6px 0 0", fontSize: 13, color: theme.textSecondary }}>
+              Build a learning path around what you&apos;re curious about.
+            </p>
+          </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
@@ -343,17 +364,19 @@ export default function QuestsPage() {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 5,
-              padding: "8px 11px",
+              gap: 6,
+              padding: "8px 12px",
               borderRadius: 99,
               border: `1px solid ${theme.border}`,
               background: theme.surface,
+              backgroundImage: `linear-gradient(180deg, #F59E0B14, transparent)`,
               fontSize: 12,
               fontWeight: 800,
               color: "#F59E0B",
+              boxShadow: "0 8px 20px -14px #F59E0B99, inset 0 1px 0 rgba(255,255,255,0.08)",
             }}
           >
-            <NavIcon name="gem" size={14} color="#F59E0B" />
+            <QuestGlyph3D name="gem" size={17} />
             {profile?.coins ?? 0}
           </span>
           <button
@@ -371,6 +394,7 @@ export default function QuestsPage() {
               fontSize: 12.5,
               fontWeight: 800,
               cursor: "pointer",
+              boxShadow: `0 10px 22px ${theme.primary}44, inset 0 1px 0 rgba(255,255,255,0.35)`,
             }}
           >
             <NavIcon name="plus" size={15} color="#FFFFFF" strokeWidth={2.2} />
@@ -381,82 +405,100 @@ export default function QuestsPage() {
 
       <div
         style={{
-          display: wide ? "grid" : "flex",
-          gridTemplateColumns: wide ? "minmax(0,1fr) 320px" : undefined,
-          flexDirection: wide ? undefined : "column",
-          gap: 18,
-          alignItems: "start",
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: 22,
+          border: `1px solid ${theme.border}`,
+          background: theme.surface,
+          backgroundImage: `radial-gradient(120% 140% at 0% 0%, ${theme.primary}1F 0%, transparent 55%), radial-gradient(120% 160% at 100% 100%, ${theme.accent}18 0%, transparent 60%)`,
+          boxShadow: `0 14px 34px ${theme.shadow}14, inset 0 1px 0 rgba(255,255,255,0.06)`,
+          padding: wide ? "20px 24px" : 18,
           marginBottom: 22,
+          display: "flex",
+          flexWrap: wide ? "nowrap" : "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
         }}
       >
-        <div
-          style={{
-            borderRadius: 22,
-            border: `1px solid ${theme.border}`,
-            background: theme.surface,
-            padding: 18,
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-          }}
-        >
-          <div style={{ fontSize: 13, fontWeight: 800, color: theme.text }}>
-            Start something new
+        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+          <div
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: 15,
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: `linear-gradient(145deg, ${theme.accent}, ${theme.primary})`,
+              boxShadow: `0 8px 20px ${theme.primary}55, inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -6px 12px rgba(0,0,0,0.18)`,
+            }}
+          >
+            <QuestGlyph3D name="spark" size={26} />
           </div>
-          <p style={{ margin: 0, fontSize: 12, color: theme.textSecondary, lineHeight: 1.5 }}>
-            Tell the AI what you want to master. It builds chapters, lessons,
-            quizzes, and rewards around your goal.
-          </p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={openCreate}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: theme.text }}>
+              Start something new
+            </div>
+            <p
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "9px 14px",
-                borderRadius: 12,
-                border: "none",
-                background: theme.tabActive,
-                color: "#FFFFFF",
+                margin: "3px 0 0",
                 fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              <NavIcon name="sparkles" size={14} color="#FFFFFF" />
-              Generate a quest
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/app/explore")}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "9px 14px",
-                borderRadius: 12,
-                border: `1px solid ${theme.border}`,
-                background: "transparent",
                 color: theme.textSecondary,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
+                lineHeight: 1.5,
+                maxWidth: 460,
               }}
             >
-              <NavIcon name="explore" size={14} color={theme.textSecondary} />
-              Join a quest
-            </button>
+              Tell the AI what you want to master. It builds chapters, lessons,
+              quizzes, and rewards around your goal.
+            </p>
           </div>
         </div>
-
-        <QuestOverviewCard
-          total={questStats.total}
-          inProgress={questStats.inProgress}
-          completed={questStats.completed}
-          gems={questStats.gems}
-        />
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={openCreate}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "10px 16px",
+              borderRadius: 12,
+              border: "none",
+              background: `linear-gradient(180deg, ${theme.accent}, ${theme.primary})`,
+              color: "#FFFFFF",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: `0 8px 18px ${theme.primary}44, inset 0 1px 0 rgba(255,255,255,0.35)`,
+            }}
+          >
+            <NavIcon name="sparkles" size={14} color="#FFFFFF" />
+            Generate a quest
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push("/app/explore")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "10px 16px",
+              borderRadius: 12,
+              border: `1px solid ${theme.border}`,
+              background: theme.surfaceAlt,
+              color: theme.textSecondary,
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+            }}
+          >
+            <NavIcon name="explore" size={14} color={theme.textSecondary} />
+            Join a quest
+          </button>
+        </div>
       </div>
 
       <div
@@ -483,10 +525,7 @@ export default function QuestsPage() {
           <NavIcon name="explore" size={15} color={theme.textMuted} />
           <input
             value={searchText}
-            onChange={(event) => {
-              setSearchText(event.target.value);
-              setVisibleCount(PAGE_SIZE);
-            }}
+            onChange={(event) => setSearchText(event.target.value)}
             placeholder="Search your quests"
             style={{
               flex: 1,
@@ -524,10 +563,7 @@ export default function QuestsPage() {
               <button
                 key={option.value}
                 type="button"
-                onClick={() => {
-                  setActiveFilter(option.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
+                onClick={() => setActiveFilter(option.value)}
                 style={{
                   border: `1px solid ${active ? theme.tabActive : theme.border}`,
                   background: active ? theme.tabActive : theme.surface,
@@ -563,119 +599,78 @@ export default function QuestsPage() {
       ) : null}
 
       {!isEnrolledFilter ? (
-        <>
-          {paginatedCourses.length === 0 && !generating ? (
-            <div
-              style={{
-                padding: 28,
-                borderRadius: 20,
-                border: `1px dashed ${theme.border}`,
-                textAlign: "center",
-                color: theme.textMuted,
-                fontSize: 13,
-              }}
-            >
-              {searchText || activeFilter !== "all"
-                ? "No quests match that filter yet."
-                : "No quests yet. Generate your first one to get started."}
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))",
-                gap: 16,
-              }}
-            >
-              {paginatedCourses.map((course) =>
-                course.id.startsWith("generating_") ? (
-                  <GeneratingCard key={course.id} theme={theme} />
-                ) : (
-                  <CourseCard
-                    key={course.id}
-                    course={course}
-                    enrollment={getEnrollmentForCourse(course.id)}
-                    theme={theme}
-                    onOpen={() => router.push(`/app/course/${course.id}`)}
-                    onPin={() => togglePin(course.id, getToken)}
-                    onFavorite={() => toggleFavorite(course.id, getToken)}
-                    onDelete={() => handleDelete(course)}
-                  />
-                ),
-              )}
-            </div>
-          )}
-
-          {hasMore ? (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
-              <button
-                type="button"
-                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-                style={{
-                  padding: "9px 16px",
-                  borderRadius: 12,
-                  border: `1px solid ${theme.border}`,
-                  background: theme.surface,
-                  color: theme.textSecondary,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Load more quests
-              </button>
-            </div>
-          ) : null}
-        </>
+        <CourseResumeCarousel
+          title="Your Courses"
+          courses={filteredCourses}
+          getProgress={getCourseProgress}
+          onOpen={(course) => router.push(`/app/course/${course.id}`)}
+          onPin={(course) => void togglePin(course.id, getToken)}
+          onFavorite={(course) => void toggleFavorite(course.id, getToken)}
+          onDelete={(course) => void handleDelete(course)}
+          emptyLabel={
+            searchText || activeFilter !== "all"
+              ? "No quests match that filter yet."
+              : "No quests yet. Generate your first one to get started."
+          }
+        />
       ) : null}
 
       {showEnrolledSection ? (
-        <div style={{ marginTop: 26 }}>
-          <div
-            style={{
-              fontSize: 17,
-              fontWeight: 800,
-              color: theme.text,
-              letterSpacing: -0.3,
-              marginBottom: 12,
-            }}
-          >
-            Enrolled
-          </div>
-          {enrolledCourses.length === 0 ? (
-            <div
-              style={{
-                padding: 24,
-                borderRadius: 20,
-                border: `1px dashed ${theme.border}`,
-                textAlign: "center",
-                color: theme.textMuted,
-                fontSize: 13,
-              }}
-            >
-              No enrolled quests yet — courses you join from Explore show up here.
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))",
-                gap: 16,
-              }}
-            >
-              {enrolledCourses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  enrollment={getEnrollmentForCourse(course.id)}
-                  theme={theme}
-                  onOpen={() => router.push(`/app/course/${course.id}`)}
-                />
-              ))}
-            </div>
-          )}
+        <CourseResumeCarousel
+          title="Enrolled"
+          courses={enrolledCourses}
+          getProgress={getCourseProgress}
+          onOpen={(course) => router.push(`/app/course/${course.id}`)}
+          emptyLabel="No enrolled quests yet — courses you join from Explore show up here."
+        />
+      ) : null}
+
+      <HackathonCarousel />
+
+      {isPhone ? (
+        <>
+          <ProfileSummary />
+          <WeeklyStreak />
+          <QuestOverviewCard
+            total={questStats.total}
+            inProgress={questStats.inProgress}
+            completed={questStats.completed}
+            gems={questStats.gems}
+          />
+          <SpecialChallenges />
+        </>
+      ) : null}
+
+      {isTablet ? (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: 14,
+          }}
+        >
+          <ProfileSummary />
+          <WeeklyStreak />
+          <QuestOverviewCard
+            total={questStats.total}
+            inProgress={questStats.inProgress}
+            completed={questStats.completed}
+            gems={questStats.gems}
+          />
+          <SpecialChallenges />
         </div>
       ) : null}
+        </div>
+
+        {isDesktop ? (
+          <QuestRightRail
+            inProgress={questStats.inProgress}
+            completed={questStats.completed}
+            total={questStats.total}
+            gems={questStats.gems}
+          />
+        ) : null}
+      </div>
 
       {createOpen ? (
         <div
@@ -902,400 +897,6 @@ export default function QuestsPage() {
           </div>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-interface ThemeTokens {
-  bg: string;
-  surface: string;
-  surfaceAlt: string;
-  border: string;
-  borderLight: string;
-  text: string;
-  textSecondary: string;
-  textMuted: string;
-  primary: string;
-  accent: string;
-  tabActive: string;
-  success: string;
-  danger: string;
-}
-
-function CourseCard({
-  course,
-  enrollment,
-  theme,
-  onOpen,
-  onPin,
-  onFavorite,
-  onDelete,
-}: {
-  course: Course;
-  enrollment?: CourseEnrollment;
-  theme: ThemeTokens;
-  onOpen: () => void;
-  onPin?: () => void;
-  onFavorite?: () => void;
-  onDelete?: () => void;
-}) {
-  const progress = enrollment?.progress ?? course.progress ?? 0;
-  const chapterCount = course.chapters?.length ?? course.totalChapters ?? 0;
-  const [from, to] = difficultyColors(course.difficulty);
-  const isDone = enrollment?.isCompleted === true;
-
-  return (
-    <div
-      style={{
-        borderRadius: 20,
-        padding: 1.5,
-        background: `linear-gradient(135deg,${from},${to})`,
-      }}
-    >
-      <div
-        style={{
-          height: "100%",
-          borderRadius: 18.5,
-          background: theme.surface,
-          padding: 16,
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`Open ${course.title}`}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 13,
-              flexShrink: 0,
-              border: "none",
-              overflow: "hidden",
-              cursor: "pointer",
-              padding: 0,
-              background: `linear-gradient(140deg,${theme.tabActive},${theme.accent})`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {course.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={course.thumbnailUrl}
-                alt=""
-                width={44}
-                height={44}
-                style={{ width: 44, height: 44, objectFit: "cover" }}
-              />
-            ) : (
-              <NavIcon name="sparkles" size={20} color="#FFFFFF" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpen}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              border: "none",
-              background: "transparent",
-              padding: 0,
-              textAlign: "left",
-              cursor: "pointer",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                flexWrap: "wrap",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 14.5,
-                  fontWeight: 800,
-                  color: theme.text,
-                  letterSpacing: -0.3,
-                  lineHeight: 1.25,
-                }}
-              >
-                {course.title}
-              </span>
-              {course.pinned ? (
-                <span title="Pinned" style={{ display: "flex" }}>
-                  <NavIcon name="target" size={12} color="#F59E0B" />
-                </span>
-              ) : null}
-              {course.favorite ? (
-                <span title="Favourite" style={{ display: "flex" }}>
-                  <NavIcon name="heart" size={12} color="#FB7185" />
-                </span>
-              ) : null}
-            </div>
-            <div
-              style={{
-                marginTop: 4,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                fontSize: 10.5,
-                color: theme.textMuted,
-                flexWrap: "wrap",
-              }}
-            >
-              <span>{course.category}</span>
-              <span>·</span>
-              <span>{course.difficulty}</span>
-              <span>·</span>
-              <span>{chapterCount} chapters</span>
-              {course.createdAt ? (
-                <>
-                  <span>·</span>
-                  <span>{formatCourseAge(course.createdAt)}</span>
-                </>
-              ) : null}
-            </div>
-          </button>
-
-          <span
-            style={{
-              flexShrink: 0,
-              padding: "4px 8px",
-              borderRadius: 99,
-              background: isDone ? "rgba(34,197,94,0.14)" : theme.surfaceAlt,
-              color: isDone ? theme.success : theme.textMuted,
-              fontSize: 9.5,
-              fontWeight: 800,
-              letterSpacing: 0.5,
-              textTransform: "uppercase",
-            }}
-          >
-            {isDone ? "Done" : progress > 0 ? "Active" : "New"}
-          </span>
-        </div>
-
-        <div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 10.5,
-              fontWeight: 600,
-              color: theme.textSecondary,
-              marginBottom: 6,
-            }}
-          >
-            <span>Progress</span>
-            <span>{Math.round(progress * 100)}%</span>
-          </div>
-          <ProgressBar
-            progress={progress}
-            trackColor={theme.surfaceAlt}
-            filledColors={[theme.accent, theme.primary]}
-            height={6}
-          />
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            marginTop: "auto",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onOpen}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 5,
-              padding: "7px 11px",
-              borderRadius: 10,
-              border: "none",
-              background: theme.surfaceAlt,
-              color: theme.tabActive,
-              fontSize: 11,
-              fontWeight: 800,
-              cursor: "pointer",
-            }}
-          >
-            <NavIcon name="play" size={12} color={theme.tabActive} />
-            {isDone ? "Review" : progress > 0 ? "Continue" : "Start"}
-          </button>
-
-          {onPin || onFavorite || onDelete ? (
-            <div style={{ display: "flex", gap: 4 }}>
-              {onPin ? (
-                <IconButton
-                  label="Pin quest"
-                  onClick={onPin}
-                  theme={theme}
-                  color={course.pinned ? "#F59E0B" : theme.textMuted}
-                >
-                  <NavIcon
-                    name="target"
-                    size={14}
-                    color={course.pinned ? "#F59E0B" : theme.textMuted}
-                  />
-                </IconButton>
-              ) : null}
-              {onFavorite ? (
-                <IconButton
-                  label="Favourite quest"
-                  onClick={onFavorite}
-                  theme={theme}
-                  color={course.favorite ? "#FB7185" : theme.textMuted}
-                >
-                  <NavIcon
-                    name="heart"
-                    size={14}
-                    color={course.favorite ? "#FB7185" : theme.textMuted}
-                  />
-                </IconButton>
-              ) : null}
-              {onDelete ? (
-                <IconButton
-                  label="Delete quest"
-                  onClick={onDelete}
-                  theme={theme}
-                  color={theme.danger}
-                >
-                  <NavIcon name="close" size={13} color={theme.danger} />
-                </IconButton>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function IconButton({
-  label,
-  onClick,
-  theme,
-  color,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  theme: ThemeTokens;
-  color: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: 9,
-        border: `1px solid ${theme.border}`,
-        background: "transparent",
-        color,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        cursor: "pointer",
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-function GeneratingCard({ theme }: { theme: ThemeTokens }) {
-  return (
-    <div
-      style={{
-        borderRadius: 20,
-        padding: 1.5,
-        background: `linear-gradient(135deg,${theme.tabActive}55,${theme.accent}55)`,
-      }}
-    >
-      <div
-        style={{
-          height: "100%",
-          borderRadius: 18.5,
-          background: theme.surface,
-          padding: 16,
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-          minHeight: 168,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              border: `2px solid ${theme.surfaceAlt}`,
-              borderTopColor: theme.tabActive,
-              animation: "yuinx-spin 900ms linear infinite",
-            }}
-          />
-          <div style={{ flex: 1 }}>
-            <div
-              style={{
-                height: 12,
-                width: "70%",
-                borderRadius: 6,
-                background: theme.surfaceAlt,
-                animation: "yuinx-pulse 1.4s ease-in-out infinite",
-              }}
-            />
-            <div
-              style={{
-                height: 9,
-                width: "45%",
-                borderRadius: 6,
-                background: theme.surfaceAlt,
-                marginTop: 8,
-                animation: "yuinx-pulse 1.4s ease-in-out infinite",
-              }}
-            />
-          </div>
-        </div>
-        <div style={{ fontSize: 12, color: theme.textMuted }}>
-          Generating your quest… this usually takes under a minute.
-        </div>
-        <div
-          style={{
-            marginTop: "auto",
-            height: 6,
-            borderRadius: 99,
-            background: theme.surfaceAlt,
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              width: "45%",
-              height: "100%",
-              borderRadius: 99,
-              background: `linear-gradient(90deg,${theme.tabActive},${theme.accent})`,
-              animation: "yuinx-pulse 1.4s ease-in-out infinite",
-            }}
-          />
-        </div>
-      </div>
     </div>
   );
 }

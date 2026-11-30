@@ -1,7 +1,1 @@
-export interface Level {
-  id: string;
-  levelNumber: number;
-  xpRequired: number;
-  rankName: string;
-  coinReward: number;
-}
+export type { Level } from "@yuinx/core";

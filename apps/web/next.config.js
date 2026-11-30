@@ -3,7 +3,7 @@ const path = require("path");
 
 const nextConfig = {
   outputFileTracingRoot: path.join(__dirname, "../../"),
-  transpilePackages: ["react-native-web", "@yuinx/ui"],
+  transpilePackages: ["react-native-web", "@yuinx/core", "@yuinx/ui"],
   webpack: (config) => {
     config.resolve.alias = {
       ...(config.resolve.alias || {}),

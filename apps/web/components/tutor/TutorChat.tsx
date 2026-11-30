@@ -46,7 +46,15 @@ function timeLabel(iso: string): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-export default function TutorChat() {
+interface TutorChatProps {
+  title?: string;
+  backHref?: string;
+}
+
+export default function TutorChat({
+  title = "AI Tutor",
+  backHref,
+}: TutorChatProps = {}) {
   const theme = useThemeColors();
   const { width } = useResponsive();
   const { getToken } = useAuth();
@@ -424,7 +432,8 @@ export default function TutorChat() {
         }}
       >
         <TutorScreenHeader
-          title="AI Tutor"
+          title={title}
+          backHref={backHref}
           subtitle={subtitle}
           actions={
             <>

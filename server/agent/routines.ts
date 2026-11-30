@@ -371,17 +371,22 @@ export async function runDueRoutines(
   deps: AgentRoutineRouteDeps,
   limit = 3,
 ): Promise<number> {
-  const due = await deps.db
-    .select()
-    .from(agentRoutines)
-    .where(
-      and(
-        eq(agentRoutines.enabled, true),
-        lte(agentRoutines.nextRunAt, new Date()),
-      ),
-    )
-    .orderBy(agentRoutines.nextRunAt)
-    .limit(Math.min(Math.max(limit, 1), 10));
+  let due: typeof agentRoutines.$inferSelect[] = [];
+  try {
+    due = await deps.db
+      .select()
+      .from(agentRoutines)
+      .where(
+        and(
+          eq(agentRoutines.enabled, true),
+          lte(agentRoutines.nextRunAt, new Date()),
+        ),
+      )
+      .orderBy(agentRoutines.nextRunAt)
+      .limit(Math.min(Math.max(limit, 1), 10));
+  } catch (err) {
+    console.error("[Server] Failed to fetch due routines", err);
+  }
 
   let ran = 0;
   for (const routine of due) {

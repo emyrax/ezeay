@@ -29,6 +29,7 @@ export default function CampPage() {
   const days = useStatsStore((s) => s.days);
   const loadedDays = useStatsStore((s) => s.loaded);
   const loadDays = useStatsStore((s) => s.loadDays);
+  const ensureTodaySession = useStatsStore((s) => s.ensureTodaySession);
   const loadCheckIn = useCheckInStore((s) => s.load);
   const fetchTrophies = useUserTrophyStore((s) => s.fetchTrophies);
   const loadMissions = useMissionStore((s) => s.load);
@@ -52,11 +53,13 @@ export default function CampPage() {
         loadCheckIn(profile.uid, getToken),
         fetchTrophies(profile.uid, getToken),
       ]);
+      if (cancelled) return;
+      await ensureTodaySession(profile.uid, getToken);
     })();
     return () => {
       cancelled = true;
     };
-  }, [profile, getToken, loadDays, loadCheckIn, fetchTrophies]);
+  }, [profile, getToken, loadDays, loadCheckIn, fetchTrophies, ensureTodaySession]);
 
   const continueCourse = useMemo(() => {
     const list = Array.isArray(profile?.courses) ? profile.courses : [];
@@ -81,7 +84,7 @@ export default function CampPage() {
     return null;
   }, [profile]);
 
-  const openTutor = () => router.push("/app/tutor");
+  const openCoach = () => router.push("/app/coach");
   const openQuests = () => router.push("/app/quests");
   const openExplore = () => router.push("/app/explore");
 
@@ -107,7 +110,7 @@ export default function CampPage() {
   const header = (
     <HeaderSection
       getToken={getToken}
-      onOpenTutor={openTutor}
+      onOpenCoach={openCoach}
       onOpenQuests={openQuests}
       continueCourse={continueCourse}
     />

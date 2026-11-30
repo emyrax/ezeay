@@ -3,21 +3,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import NavIcon from "../app/NavIcon";
+import CheckInDialog from "./CheckInDialog";
 import HealthOverviewBoard from "./HealthOverviewBoard";
 import { useUserStore } from "../../store/userStore";
 import { useStatsStore } from "../../store/statsStore";
 import { useCheckInStore } from "../../store/checkInStore";
 import {
-  MISSION_DEFS,
-  useMissionStore,
-} from "../../store/missionStore";
-import {
   ALL_APPS,
   getVisibleApps,
   useQuickAppStore,
 } from "../../store/quickAppStore";
-import { getDailyEnergyScore, getCurrentStreak } from "../../lib/stats/activity";
+import { DAILY_ACTIVITY_GOAL } from "../../data/stats";
+import { getDailyEnergyScore } from "../../lib/stats/activity";
 import { getLevelProgress } from "../../services/LevelService";
+import { useResponsive } from "../../hooks/useResponsive";
 import { useThemeStore } from "../../store/themeStore";
 import type { ThemeMode } from "../../lib/theme/resolve";
 
@@ -31,23 +30,23 @@ interface ContinueCourse {
 
 interface HeaderSectionProps {
   getToken: () => Promise<string | null>;
-  onOpenTutor: () => void;
+  onOpenCoach: () => void;
   onOpenQuests: () => void;
   continueCourse?: ContinueCourse | null;
 }
 
 export default function HeaderSection({
   getToken,
-  onOpenTutor,
+  onOpenCoach,
   onOpenQuests,
   continueCourse = null,
 }: HeaderSectionProps) {
   const router = useRouter();
+  const { width } = useResponsive();
   const profile = useUserStore((s) => s.profile);
   const days = useStatsStore((s) => s.days);
   const currentStreak = useCheckInStore((s) => s.currentStreak);
   const canCheckIn = useCheckInStore((s) => s.canCheckIn);
-  const checkIn = useCheckInStore((s) => s.checkIn);
 
   const visibleIds = useQuickAppStore((s) => s.visibleIds);
   const loadApps = useQuickAppStore((s) => s.load);
@@ -55,7 +54,7 @@ export default function HeaderSection({
   const removeApp = useQuickAppStore((s) => s.removeApp);
   const resetApps = useQuickAppStore((s) => s.resetToDefaults);
 
-  const [checkingIn, setCheckingIn] = useState(false);
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
   const themeMode = useThemeStore((s) => s.mode);
@@ -67,33 +66,20 @@ export default function HeaderSection({
     loadApps();
   }, [loadApps]);
 
-  const energyScore = useMemo(() => getDailyEnergyScore(days), [days]);
-  const derivedStreak = useMemo(
-    () => Math.max(currentStreak, getCurrentStreak(days)),
-    [currentStreak, days],
+  const energyScore = useMemo(
+    () => getDailyEnergyScore(days, DAILY_ACTIVITY_GOAL),
+    [days],
   );
 
   const level = profile
     ? getLevelProgress(profile.xp, profile.gamingLevel)
     : { xpPercent: 0, newRank: "Spark" };
 
-  const quickApps = getVisibleApps(visibleIds).slice(0, 5);
-  const isCheckedIn = !canCheckIn();
-
-  const handleCheckIn = async () => {
-    if (!profile || !canCheckIn() || checkingIn) return;
-    setCheckingIn(true);
-    try {
-      const result = await checkIn(profile.uid, getToken);
-      if (result.success) {
-        await useMissionStore
-          .getState()
-          .markCompleted(MISSION_DEFS[0], { grant: false, silent: true });
-      }
-    } finally {
-      setCheckingIn(false);
-    }
-  };
+  const visibleApps = getVisibleApps(visibleIds).filter(app => app.route);
+  const quickApps = visibleApps.slice(0, 5);
+  const checkedInToday = !canCheckIn();
+  const wideHeader = width >= 1024;
+  const compactHeader = width < 390;
 
   const handleQuickApp = (route?: string) => {
     if (route) router.push(route);
@@ -104,10 +90,13 @@ export default function HeaderSection({
       style={{
         position: "relative",
         overflow: "hidden",
-        borderRadius: 30,
-        padding: "18px 16px 16px",
+        borderRadius: wideHeader ? 30 : 0,
+        borderBottomLeftRadius: wideHeader ? 30 : 40,
+        borderBottomRightRadius: wideHeader ? 30 : 40,
+        margin: wideHeader ? undefined : "0 -16px",
+        padding: wideHeader ? "18px 16px 16px" : "14px 20px 18px",
         background:
-          "linear-gradient(135deg,#08152B 0%,#0F2749 42%,#1B3D6C 100%)",
+          "linear-gradient(135deg,#09152C 0%,#122A50 50%,#1B3D6C 100%)",
         boxShadow: "0 18px 44px rgba(3,14,34,0.45)",
       }}
     >
@@ -156,11 +145,10 @@ export default function HeaderSection({
           />
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {[
-              { name: "notebook" as const, label: "AI Tutor", onClick: onOpenTutor },
-              { name: "bell" as const, label: "Notifications", onClick: () => {} },
-              { name: "calendar" as const, label: "Quests", onClick: onOpenQuests },
-            ].map((action) => (
+{[
+            { name: "sparkles" as const, label: "AI Coach", onClick: onOpenCoach },
+            { name: "calendar" as const, label: "Quests", onClick: onOpenQuests },
+          ].map((action) => (
               <button
                 key={action.name}
                 type="button"
@@ -210,18 +198,17 @@ export default function HeaderSection({
         </div>
 
         <HealthOverviewBoard
-          energyScore={energyScore}
-          streak={derivedStreak}
-          canCheckIn={!isCheckedIn}
-          checkingIn={checkingIn}
-          onCheckIn={handleCheckIn}
-          xpPercent={level.xpPercent}
-          levelLabel={`Lv ${profile?.gamingLevel ?? 1} · ${profile?.rank ?? "Spark"}`}
+          score={energyScore}
+          progress={level.xpPercent}
+          streak={currentStreak}
+          checkedInToday={checkedInToday}
+          compact={compactHeader}
+          onCheckIn={() => setCheckInOpen(true)}
         />
 
         <button
           type="button"
-          onClick={onOpenQuests}
+          onClick={() => continueCourse ? router.push(`/app/course/${continueCourse.id}`) : onOpenQuests()}
           style={{
             width: "100%",
             marginTop: 12,
@@ -537,6 +524,12 @@ export default function HeaderSection({
           </div>
         </div>
       ) : null}
+
+      <CheckInDialog
+        visible={checkInOpen}
+        onClose={() => setCheckInOpen(false)}
+        getToken={getToken}
+      />
     </section>
   );
 }

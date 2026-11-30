@@ -107,11 +107,22 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const save = useCallback(
     async (updates: Record<string, unknown>) => {
-      if (!profile) throw new Error("You need to be signed in to save your profile.");
+      if (!profile) {
+        throw new Error("Profile not loaded. Please wait a moment and try again.");
+      }
       const token = await getToken();
-      if (!token) throw new Error("Your session expired. Please sign in again.");
-      await webApi.updateProfile(profile.uid, updates, token);
-      setProfile((current) => (current ? { ...current, ...updates } as ApiUserProfile : current));
+      if (!token) {
+        throw new Error("Your session expired. Please sign in again.");
+      }
+      try {
+        await webApi.updateProfile(profile.uid, updates, token);
+        setProfile((current) =>
+          current ? { ...current, ...updates } as ApiUserProfile : current,
+        );
+      } catch (err) {
+        const msg = err instanceof ApiError ? err.message : "Failed to save profile.";
+        throw new Error(msg);
+      }
     },
     [profile, getToken],
   );

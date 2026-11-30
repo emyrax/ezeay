@@ -1,9 +1,20 @@
 import { create } from "zustand";
 import { webApi } from "../lib/api";
 import { readJSON, writeJSON } from "../lib/storage";
+import {
+  hasSessionGuard,
+  sessionGuardKey,
+  shouldRecordTodaySession,
+  writeSessionGuard,
+} from "../lib/stats/session";
 import type { DayActivity } from "../data/stats";
 
-const STATS_KEY = "yuinx_stats_v1";
+const STATS_KEY = "yuinx_stats_v2";
+const LEGACY_STATS_KEY = "yuinx_stats_v1";
+const ACTIVITY_DAYS = 365;
+
+let sessionInFlight = false;
+let sessionClaimedFor: string | null = null;
 
 interface StatsStore {
   days: DayActivity[];
@@ -18,6 +29,10 @@ interface StatsStore {
     uid: string,
     getToken: () => Promise<string | null>,
     count?: number,
+  ) => Promise<void>;
+  ensureTodaySession: (
+    uid: string,
+    getToken: () => Promise<string | null>,
   ) => Promise<void>;
 }
 
@@ -46,11 +61,14 @@ export const useStatsStore = create<StatsStore>((set, get) => ({
   loaded: false,
   loading: false,
 
-  reset: () => set({ days: [], loaded: false, loading: false }),
+  reset: () => {
+    sessionClaimedFor = null;
+    sessionInFlight = false;
+    set({ days: [], loaded: false, loading: false });
+  },
 
   loadDays: async (uid, getToken) => {
-    if (get().loaded) {
-      set({ loading: false });
+    if (get().loaded || get().loading) {
       return;
     }
     set({ loading: true });
@@ -58,7 +76,7 @@ export const useStatsStore = create<StatsStore>((set, get) => ({
     const token = await getToken();
     if (token) {
       try {
-        const res = await webApi.getActivity(uid, token, 90);
+        const res = await webApi.getActivity(uid, token, ACTIVITY_DAYS);
         if (res.activity.length > 0) {
           const days = res.activity as DayActivity[];
           writeJSON(STATS_KEY, days);
@@ -70,7 +88,9 @@ export const useStatsStore = create<StatsStore>((set, get) => ({
       }
     }
 
-    const stored = readJSON<DayActivity[]>(STATS_KEY);
+    const stored =
+      readJSON<DayActivity[]>(STATS_KEY) ??
+      readJSON<DayActivity[]>(LEGACY_STATS_KEY);
     set({ days: stored ?? [], loaded: true, loading: false });
   },
 
@@ -96,7 +116,7 @@ export const useStatsStore = create<StatsStore>((set, get) => ({
         { date: today, activityType: "session", delta: count },
         token,
       );
-      const res = await webApi.getActivity(uid, token, 90);
+      const res = await webApi.getActivity(uid, token, ACTIVITY_DAYS);
       if (res.activity.length > 0) {
         const serverDays = res.activity as DayActivity[];
         writeJSON(STATS_KEY, serverDays);
@@ -104,6 +124,35 @@ export const useStatsStore = create<StatsStore>((set, get) => ({
       }
     } catch {
       // offline — optimistic local count stays; reconciles on next loadDays
+    }
+  },
+
+  ensureTodaySession: async (uid, getToken) => {
+    const today = getTodayKey();
+    const guard = sessionGuardKey(uid, today);
+
+    if (sessionInFlight || sessionClaimedFor === guard) return;
+    if (hasSessionGuard(uid, today)) {
+      sessionClaimedFor = guard;
+      return;
+    }
+
+    const decision = shouldRecordTodaySession({
+      uid,
+      todayKey: today,
+      days: get().days,
+      alreadyClaimed: sessionClaimedFor === guard,
+      inFlight: sessionInFlight,
+    });
+    if (decision === "skip") return;
+
+    sessionInFlight = true;
+    sessionClaimedFor = guard;
+    writeSessionGuard(uid, today);
+    try {
+      await get().recordActivity(uid, getToken, 1);
+    } finally {
+      sessionInFlight = false;
     }
   },
 }));
