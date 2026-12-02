@@ -7,7 +7,7 @@ import "./globals.css";
 const themeScript = `(function(){try{var raw=localStorage.getItem("@yuinx_theme_v1");var mode="dark";if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.state&&parsed.state.mode){mode=parsed.state.mode;}}var resolved=mode==="light"?"light":mode==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):"dark";document.documentElement.dataset.theme=resolved;document.documentElement.style.colorScheme=resolved;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://yuinx.app"),
+  metadataBase: new URL("https://yuinx.xyz"),
   title: {
     default:
       "Yuinx — An AI-powered adaptive learning platform built around your curiosity",

@@ -33,7 +33,7 @@
     "media:mascots": "tsx scripts/process-mascot-media.ts",
     "media:mascots:web": "tsx scripts/build-web-mascot.ts",
     "export:web": "npm run export:web --workspace @yuinx/mobile",
-    "deploy:web": "npx --yes vercel@latest --prod",
+    "deploy:web": "npx --yes vercel@latest --cwd apps/web --prod",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/db-migrate.mjs",

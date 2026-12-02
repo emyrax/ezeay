@@ -23,3 +23,16 @@ Dockerfile
 docs/
 assets/
 unused/
+
+# Local build outputs
+.next/
+.next-dev/
+apps/web/.next/
+apps/web/.next-dev/
+.turbo/
+*.tsbuildinfo
+
+# Generated native project dirs
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/dist/
