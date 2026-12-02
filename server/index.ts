@@ -86,6 +86,8 @@ import type { AgentToolDb } from "./agent/tools";
 import { pcmRateFromMime, pcmToWav } from "./audio/pcmToWav";
 import { lessonAudioDeliveryUrl } from "./audio/deliveryUrl";
 import {
+  cloudinaryPresetFor,
+  cloudinaryUploadAvailable,
   maxUploadBytesForResource,
   resourceTypeForExtension,
   type CloudinaryResourceType,
@@ -4076,12 +4078,10 @@ async function uploadToCloudinary(
     formData.append("timestamp", timestamp);
     formData.append("signature", signature);
   } else {
-    const uploadPreset =
-      resourceType === "image"
-        ? imagePreset || ""
-        : resourceType === "video"
-          ? process.env.CLOUDINARY_AUDIO_UPLOAD_PRESET || imagePreset || ""
-          : "";
+    const uploadPreset = cloudinaryPresetFor(resourceType, {
+      imagePreset,
+      audioPreset: process.env.CLOUDINARY_AUDIO_UPLOAD_PRESET,
+    });
     if (!uploadPreset) {
       throw new Error("Cloudinary upload is not configured");
     }
@@ -5689,7 +5689,8 @@ function mimeFromExtension(filename: string): string {
     case ".txt": case ".md": return "text/plain";
     case ".doc": return "application/msword";
     case ".docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    case ".m4a": case ".mp4": return "audio/mp4";
+    case ".m4a": return "audio/mp4";
+    case ".mp4": return "video/mp4";
     case ".mp3": return "audio/mpeg";
     case ".wav": return "audio/wav";
     case ".json": return "application/json";
@@ -6079,14 +6080,16 @@ async function saveUploadBuffer(
   if (buffer.length === 0) failUpload("Empty file", 400);
 
   const safeName = `${crypto.randomUUID()}${ext}`;
-  const cloudinaryConfigured = Boolean(
-    process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET,
-  );
+  const resourceType = resourceTypeForExtension(ext);
+  const cloudinaryConfigured = cloudinaryUploadAvailable(resourceType, {
+    cloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
+    imagePreset: process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET,
+    audioPreset: process.env.CLOUDINARY_AUDIO_UPLOAD_PRESET,
+  });
 
   if (cloudinaryConfigured) {
-    const resourceType = resourceTypeForExtension(ext);
     const limit = Math.min(maxBytes, maxUploadBytesForResource(resourceType));
     if (buffer.length > limit) {
       failUpload(`File too large (max ${Math.floor(limit / (1024 * 1024))} MB)`, 413);

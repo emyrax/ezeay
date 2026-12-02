@@ -21,3 +21,34 @@ export function maxUploadBytesForResource(resourceType: CloudinaryResourceType):
   if (resourceType === "image") return CLOUDINARY_IMAGE_MAX_BYTES;
   return CLOUDINARY_RAW_MAX_BYTES;
 }
+
+export interface CloudinaryConfig {
+  cloudName?: string;
+  apiKey?: string;
+  apiSecret?: string;
+  imagePreset?: string;
+  audioPreset?: string;
+}
+
+export function cloudinaryPresetFor(
+  resourceType: CloudinaryResourceType,
+  config: CloudinaryConfig,
+): string {
+  if (resourceType === "image") return config.imagePreset?.trim() || "";
+  if (resourceType === "video") return config.audioPreset?.trim() || config.imagePreset?.trim() || "";
+  return "";
+}
+
+/**
+ * Images and audio/video may use an unsigned upload preset; raw documents
+ * (PDF/DOCX/etc.) require signed uploads with an API key + secret.
+ */
+export function cloudinaryUploadAvailable(
+  resourceType: CloudinaryResourceType,
+  config: CloudinaryConfig,
+): boolean {
+  if (!config.cloudName?.trim()) return false;
+  if (config.apiKey?.trim() && config.apiSecret?.trim()) return true;
+  if (resourceType === "raw") return false;
+  return cloudinaryPresetFor(resourceType, config).length > 0;
+}

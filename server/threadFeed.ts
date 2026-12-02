@@ -1,5 +1,5 @@
 import { deriveHandle, deriveIqScore } from "../lib/identity";
-import { signUploadUri } from "../uploadUrls";
+import { signUploadUri } from "./uploadUrls";
 
 export { deriveHandle, deriveIqScore };
 
