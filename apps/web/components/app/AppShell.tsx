@@ -28,6 +28,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const renderSidebar =
     showSidebar &&
     !isCampRoute(pathname) &&
+    !isCoachRoute(pathname) &&
     !isExploreRoute(pathname) &&
     !isQuestDashboardRoute(pathname) &&
     !isCourseRoute(pathname);

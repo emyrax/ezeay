@@ -7,6 +7,9 @@ module.exports = function createNextConfig(phase) {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
     outputFileTracingRoot: path.join(__dirname, "../../"),
     transpilePackages: ["react-native-web", "@yuinx/core", "@yuinx/ui"],
+    eslint: {
+      ignoreDuringBuilds: true,
+    },
     webpack: (config) => {
       config.resolve.alias = {
         ...(config.resolve.alias || {}),

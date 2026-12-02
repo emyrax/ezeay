@@ -1060,3 +1060,111 @@ img {
     gap: 14px;
   }
 }
+
+/* Coach Agent 3D Dual-Rail Workspace */
+.coach-workspace-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  background: #f4f7f6;
+  color: #102024;
+  overflow: hidden;
+}
+
+.coach-desktop-only {
+  display: none;
+}
+
+.coach-mobile-only {
+  display: flex;
+}
+
+.coach-main-frame {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.coach-canvas-grid {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+
+.coach-main-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coach-top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #dce4e2;
+  box-shadow: 0 4px 16px rgba(8, 42, 48, 0.04);
+  flex-wrap: wrap;
+}
+
+.coach-center-card {
+  flex: 1;
+  min-height: 0;
+  border-radius: 20px;
+  border: 1px solid #dce4e2;
+  background:
+    radial-gradient(60% 45% at 50% 35%, rgba(28, 163, 158, 0.1) 0%, transparent 72%),
+    linear-gradient(180deg, #effaf8 0%, #ffffff 42%, #e9f6fa 100%);
+  box-shadow: 0 10px 30px rgba(8, 42, 48, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.coach-history-rail {
+  display: none;
+}
+
+.coach-hide-xs {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .coach-main-frame {
+    padding: 12px 14px;
+  }
+
+  .coach-hide-xs {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) {
+  .coach-desktop-only {
+    display: flex;
+  }
+
+  .coach-mobile-only {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .coach-history-rail {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+  }
+}
