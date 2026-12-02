@@ -85,6 +85,16 @@ import { runDueRoutines } from "./agent/routines";
 import type { AgentToolDb } from "./agent/tools";
 import { pcmRateFromMime, pcmToWav } from "./audio/pcmToWav";
 import { lessonAudioDeliveryUrl } from "./audio/deliveryUrl";
+import {
+  maxUploadBytesForResource,
+  resourceTypeForExtension,
+  type CloudinaryResourceType,
+} from "./cloudinaryPolicy";
+import {
+  buildSignedUploadUrl,
+  signUploadUri,
+  uploadTokenValid,
+} from "./uploadUrls";
 import { lessonSourceHash } from "../lib/lesson/validateLessonScript";
 import type { Course } from "../types/course";
 import type { AudioClip, NoteImage } from "../types/note";
@@ -4024,10 +4034,9 @@ app.delete("/api/courses/:id", async (req, res) => {
   }
 });
 
-type CloudinaryResourceType = "image" | "video";
-
 interface CloudinaryUploadOptions {
   resourceType?: CloudinaryResourceType;
+  publicId?: string;
 }
 
 async function uploadToCloudinary(
@@ -4045,31 +4054,38 @@ async function uploadToCloudinary(
     throw new Error("Cloudinary cloud name is not configured");
   }
 
-  let uploadPreset =
-    resourceType === "video"
-      ? process.env.CLOUDINARY_AUDIO_UPLOAD_PRESET || ""
-      : imagePreset || "";
-
-  if (!uploadPreset && !(apiKey && apiSecret) && resourceType === "video") {
-    uploadPreset = imagePreset || "";
-  }
-
   const formData = new URLSearchParams();
   formData.append("file", `data:${mimeType};base64,${base64}`);
+  if (options.publicId) {
+    formData.append("public_id", options.publicId);
+  }
 
-  if (uploadPreset) {
-    formData.append("upload_preset", uploadPreset);
-  } else if (apiKey && apiSecret) {
+  if (apiKey && apiSecret) {
     const timestamp = Math.floor(Date.now() / 1000).toString();
+    const params: Record<string, string> = { timestamp };
+    if (options.publicId) params.public_id = options.publicId;
+    const toSign = Object.keys(params)
+      .sort()
+      .map((key) => `${key}=${params[key]}`)
+      .join("&");
     const signature = crypto
       .createHash("sha1")
-      .update(`timestamp=${timestamp}${apiSecret}`)
+      .update(`${toSign}${apiSecret}`)
       .digest("hex");
     formData.append("api_key", apiKey);
     formData.append("timestamp", timestamp);
     formData.append("signature", signature);
   } else {
-    throw new Error("Cloudinary upload is not configured");
+    const uploadPreset =
+      resourceType === "image"
+        ? imagePreset || ""
+        : resourceType === "video"
+          ? process.env.CLOUDINARY_AUDIO_UPLOAD_PRESET || imagePreset || ""
+          : "";
+    if (!uploadPreset) {
+      throw new Error("Cloudinary upload is not configured");
+    }
+    formData.append("upload_preset", uploadPreset);
   }
 
   const response = await fetch(
@@ -4108,8 +4124,11 @@ app.post("/api/uploads/cloudinary", async (req, res) => {
       return;
     }
 
-    if (Buffer.byteLength(base64, "base64") > MAX_FILE_BYTES) {
-      res.status(413).json({ error: "File too large (max 25 MB)" });
+    const imageLimit = maxUploadBytesForResource("image");
+    if (Buffer.byteLength(base64, "base64") > imageLimit) {
+      res.status(413).json({
+        error: `File too large (max ${Math.floor(imageLimit / (1024 * 1024))} MB)`,
+      });
       return;
     }
 
@@ -5770,15 +5789,36 @@ async function safeFetchUrl(url: string): Promise<FetchResponse> {
   throw new Error("Too many redirects");
 }
 
+function localUploadFilename(fileUrl: string): string | null {
+  let pathname = fileUrl;
+  if (!fileUrl.startsWith("/")) {
+    try {
+      pathname = new URL(fileUrl).pathname;
+    } catch {
+      return null;
+    }
+  }
+  pathname = pathname.split("?")[0];
+  if (!pathname.startsWith("/uploads/")) return null;
+  const raw = pathname.slice("/uploads/".length);
+  if (!raw) return null;
+  try {
+    return path.basename(decodeURIComponent(raw));
+  } catch {
+    return path.basename(raw);
+  }
+}
+
 async function fetchFileBytes(fileUrl: string): Promise<{ buffer: Buffer; mimeType: string }> {
-  // Relative path → read the file we own on disk instead of an HTTP self-call.
-  if (fileUrl.startsWith("/uploads/")) {
-    const filename = path.basename(fileUrl);
-    const filePath = path.join(UPLOADS_DIR, filename);
+  // Read files we own on disk (relative path or our own absolute /uploads URL)
+  // instead of making an HTTP self-call.
+  const ownFilename = localUploadFilename(fileUrl);
+  if (ownFilename) {
+    const filePath = path.join(UPLOADS_DIR, ownFilename);
     if (!fs.existsSync(filePath)) throw new Error("File not found");
     const buffer = await fs.promises.readFile(filePath);
     if (buffer.length > MAX_FILE_BYTES) throw new Error("File too large (max 25 MB)");
-    return { buffer, mimeType: mimeFromExtension(filename) };
+    return { buffer, mimeType: mimeFromExtension(ownFilename) };
   }
 
   const res = await safeFetchUrl(fileUrl);
@@ -5971,35 +6011,6 @@ if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
-const UPLOAD_SIGNING_SECRET =
-  process.env.UPLOAD_SIGNING_SECRET || CLERK_SECRET_KEY || "yuinx-upload-signing";
-const UPLOAD_URL_TTL_SECONDS = Number(process.env.UPLOAD_URL_TTL_SECONDS ?? 60 * 60);
-
-function uploadSignature(filename: string, expires: number): string {
-  return crypto
-    .createHmac("sha256", UPLOAD_SIGNING_SECRET)
-    .update(`${filename}:${expires}`)
-    .digest("base64url");
-}
-
-function buildSignedUploadUrl(filename: string): { url: string; expiresAt: number } {
-  const expiresAt = Math.floor(Date.now() / 1000) + UPLOAD_URL_TTL_SECONDS;
-  const token = uploadSignature(filename, expiresAt);
-  return {
-    url: `/uploads/${encodeURIComponent(filename)}?expires=${expiresAt}&token=${token}`,
-    expiresAt,
-  };
-}
-
-function uploadTokenValid(filename: string, expiresRaw: string, token: string): boolean {
-  const expires = Number(expiresRaw);
-  if (!Number.isFinite(expires) || expires < Math.floor(Date.now() / 1000)) return false;
-  const expected = uploadSignature(filename, expires);
-  const a = Buffer.from(expected);
-  const b = Buffer.from(token);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
 app.use(
   "/uploads",
   (req: Request, res: Response, next: NextFunction) => {
@@ -6066,11 +6077,35 @@ async function saveUploadBuffer(
 
   const buffer = decodeBase64Payload(base64);
   if (buffer.length === 0) failUpload("Empty file", 400);
+
+  const safeName = `${crypto.randomUUID()}${ext}`;
+  const cloudinaryConfigured = Boolean(
+    process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET,
+  );
+
+  if (cloudinaryConfigured) {
+    const resourceType = resourceTypeForExtension(ext);
+    const limit = Math.min(maxBytes, maxUploadBytesForResource(resourceType));
+    if (buffer.length > limit) {
+      failUpload(`File too large (max ${Math.floor(limit / (1024 * 1024))} MB)`, 413);
+    }
+    const secureUrl = await uploadToCloudinary(
+      buffer.toString("base64"),
+      mimeFromExtension(safeName),
+      {
+        resourceType,
+        publicId: resourceType === "raw" ? `yuinx/uploads/${safeName}` : undefined,
+      },
+    );
+    return { filename: safeName, path: secureUrl, size: buffer.length };
+  }
+
   if (buffer.length > maxBytes) {
     failUpload(`File too large (max ${Math.floor(maxBytes / (1024 * 1024))} MB)`, 413);
   }
 
-  const safeName = `${crypto.randomUUID()}${ext}`;
   await fs.promises.writeFile(path.join(UPLOADS_DIR, safeName), buffer);
   return { filename: safeName, path: `/uploads/${safeName}`, size: buffer.length };
 }
@@ -6085,7 +6120,9 @@ app.post("/api/uploads", async (req, res) => {
     }
 
     const saved = await saveUploadBuffer(base64, filename);
-    const signed = buildSignedUploadUrl(saved.filename);
+    const signed = saved.path.startsWith("/uploads/")
+      ? buildSignedUploadUrl(saved.filename)
+      : { url: saved.path, expiresAt: 0 };
     console.debug(`[Server] POST /api/uploads — saved ${saved.filename} (${saved.size} bytes)`);
     res.status(201).json({
       path: saved.path,
@@ -7241,12 +7278,6 @@ function parseNoteDate(value: unknown): Date | undefined {
     if (!Number.isNaN(date.getTime())) return date;
   }
   return undefined;
-}
-
-function signUploadUri(uri: string): string {
-  if (!uri.startsWith("/uploads/")) return uri;
-  const filename = path.basename(uri.split("?")[0]);
-  return buildSignedUploadUrl(filename).url;
 }
 
 function mapNote(row: NoteRow, signUrls = true) {

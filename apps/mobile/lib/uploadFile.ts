@@ -27,6 +27,11 @@ export async function uploadFile(
     throw new Error(body.error || `HTTP ${res.status}`);
   }
 
-  const data = await res.json();
-  return `${API_BASE}${data.url}`;
+  const data = (await res.json()) as { url?: unknown };
+  if (typeof data.url !== "string" || !data.url) {
+    throw new Error("Upload response missing url");
+  }
+  // Absolute URLs (Cloudinary) are returned as-is; legacy /uploads paths stay
+  // relative so the server can sign them when they are read back.
+  return data.url;
 }

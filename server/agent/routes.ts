@@ -20,6 +20,7 @@ import { buildAgentSystemPrompt } from "./prompts";
 import { runAgent } from "./run";
 import { loadAgentMemories, loadTaggedMemoryFiles } from "./memory";
 import { registerAgentApprovalRoutes } from "./approvals";
+import { signUploadUri } from "../uploadUrls";
 import { registerAgentHistoryRoutes } from "./history";
 import { registerAgentIntegrationRoutes } from "./integrations";
 import { registerAgentMemoryRoutes } from "./memoryRoutes";
@@ -102,7 +103,7 @@ function toAttachment(row: {
     label: row.fileName || row.content.slice(0, 80) || row.kind,
     fileName: row.fileName ?? undefined,
     mimeType: row.mimeType ?? undefined,
-    url: row.fileUrl ?? undefined,
+    url: row.fileUrl ? signUploadUri(row.fileUrl) : undefined,
     sizeBytes: row.sizeBytes ?? undefined,
   };
 }

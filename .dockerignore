@@ -22,6 +22,7 @@ Dockerfile
 .github/
 docs/
 assets/
+apps/mobile/assets/
 unused/
 
 # Local build outputs

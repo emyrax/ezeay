@@ -20,14 +20,30 @@ export class MathRenderError extends Error {
   }
 }
 
-const adaptor = liteAdaptor();
-RegisterHTMLHandler(adaptor);
+type MathJaxEngine = {
+  document: ReturnType<typeof mathjax.document>;
+  adaptor: ReturnType<typeof liteAdaptor>;
+};
 
-const tex = new TeX({
-  packages: ["base", "ams", "color", "cancel", "noundefined", "noerrors"],
-});
-const svg = new SVG({ fontCache: "local" });
-const document = mathjax.document("", { InputJax: tex, OutputJax: svg });
+// MathJax pulls in the TeX packages and SVG font data at construction time.
+// Build it on first use so the API process keeps a small memory footprint at
+// startup (important for the 512MB Fly.io free-plan machine).
+let engine: MathJaxEngine | null = null;
+
+function getEngine(): MathJaxEngine {
+  if (engine) return engine;
+  const adaptor = liteAdaptor();
+  RegisterHTMLHandler(adaptor);
+  const tex = new TeX({
+    packages: ["base", "ams", "color", "cancel", "noundefined", "noerrors"],
+  });
+  const svg = new SVG({ fontCache: "local" });
+  engine = {
+    document: mathjax.document("", { InputJax: tex, OutputJax: svg }),
+    adaptor,
+  };
+  return engine;
+}
 
 const cache = new Map<string, string>();
 
@@ -61,6 +77,7 @@ export function latexToSvg(latex: string, display = true): string {
 
   let output = "";
   try {
+    const { document, adaptor } = getEngine();
     const node = document.convert(input, { display });
     const html = adaptor.outerHTML(node);
     const match = html.match(/<svg[\s\S]*?<\/svg>/i);

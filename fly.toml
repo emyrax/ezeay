@@ -17,14 +17,15 @@ primary_region = "iad"
 [[vm]]
   cpu_kind = "shared"
   cpus = 1
+  # Pay-as-you-go: one shared-CPU 1GB machine (prorated while stopped). MathJax
+  # loads lazily to keep startup memory small.
   memory = "1gb"
 
 [http_service]
   internal_port = 8080
   force_https = true
-  # Free plan ($5/month usage allowance): stop the machine when idle so a
-  # single 1GB shared CPU machine stays within the monthly credit. Cold starts
-  # are accepted on the first request after idle.
+  # Stop the machine when idle to reduce usage-based billing; auto-start wakes
+  # it on the next request (cold start). Deploy with --ha=false for one machine.
   auto_stop_machines = "stop"
   auto_start_machines = true
   min_machines_running = 0

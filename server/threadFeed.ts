@@ -1,4 +1,5 @@
 import { deriveHandle, deriveIqScore } from "../lib/identity";
+import { signUploadUri } from "../uploadUrls";
 
 export { deriveHandle, deriveIqScore };
 
@@ -251,6 +252,7 @@ export function mapResourceToThreadItem(row: ResourceRowLike): BaseThreadItem | 
         : "";
 
   const storageUrl = typeof data.storageUrl === "string" ? data.storageUrl.trim() : "";
+  const signedStorageUrl = storageUrl ? signUploadUri(storageUrl) : "";
   const fileSizeBytes =
     typeof data.fileSizeBytes === "number" && Number.isFinite(data.fileSizeBytes)
       ? Math.max(0, Math.floor(data.fileSizeBytes))
@@ -268,7 +270,7 @@ export function mapResourceToThreadItem(row: ResourceRowLike): BaseThreadItem | 
           : "document";
     attachments.push({
       type: attachmentType,
-      url: storageUrl,
+      url: signedStorageUrl,
       fileSizeMb: Math.round((fileSizeBytes / (1024 * 1024)) * 100) / 100,
     });
   }
@@ -294,7 +296,7 @@ export function mapResourceToThreadItem(row: ResourceRowLike): BaseThreadItem | 
     content: truncateText(summary),
     examCategory: "General",
     mediaType: "document",
-    mediaUrl: storageUrl || null,
+    mediaUrl: signedStorageUrl || null,
     attachments,
     createdAt,
   };
