@@ -1,29 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
-import { useThemeColors } from "@/hooks/useTheme";
-import { useResponsive } from "@/hooks/useResponsive";
-import { useLesson } from "@/hooks/useLesson";
-import { useProfile } from "@/lib/profile";
-import { parseChaptersList } from "@/lib/course/chapterProgress";
-import { useCourseStore } from "@/store/courseStore";
-import { useEnrollmentStore } from "@/store/courseEnrollmentStore";
-import { useProgressStore } from "@/store/courseProgressStore";
-import { useStatsStore } from "@/store/statsStore";
-import type { MixedQuizGradeResult } from "@yuinx/core";
-import { LessonStage } from "@/components/lesson/LessonStage";
-import { LessonProgress } from "@/components/lesson/LessonProgress";
-import { LessonCompleteCard } from "@/components/lesson/LessonCompleteCard";
-import { LessonCheckpointCard } from "@/components/lesson/LessonCheckpointCard";
-import { ChapterKnowledgeQuizModal } from "@/components/lesson/ChapterKnowledgeQuizModal";
 import { ChapterCelebrationOverlay } from "@/components/lesson/ChapterCelebrationOverlay";
-import { useChapterProductionStore } from "@/store/chapterProductionStore";
+import { ChapterKnowledgeQuizModal } from "@/components/lesson/ChapterKnowledgeQuizModal";
+import { LessonCheckpointCard } from "@/components/lesson/LessonCheckpointCard";
+import { LessonCompleteCard } from "@/components/lesson/LessonCompleteCard";
+import { LessonProgress } from "@/components/lesson/LessonProgress";
+import { LessonStage } from "@/components/lesson/LessonStage";
+import Mascot from "@/components/onboarding/Mascot";
 import QuestGlyph3D from "@/components/quest/QuestGlyph3D";
 import { iconTile3D } from "@/components/quest/questVisuals";
-import Mascot from "@/components/onboarding/Mascot";
+import { useLesson } from "@/hooks/useLesson";
+import { useResponsive } from "@/hooks/useResponsive";
+import { useThemeColors } from "@/hooks/useTheme";
+import { parseChaptersList } from "@/lib/course/chapterProgress";
+import { useProfile } from "@/lib/profile";
+import { useChapterProductionStore } from "@/store/chapterProductionStore";
+import { useEnrollmentStore } from "@/store/courseEnrollmentStore";
+import { useProgressStore } from "@/store/courseProgressStore";
+import { useCourseStore } from "@/store/courseStore";
+import { useStatsStore } from "@/store/statsStore";
+import { useAuth } from "@clerk/nextjs";
+import type { MixedQuizGradeResult } from "@yuinx/core";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 export default function CourseLessonPage() {
   const params = useParams<{
@@ -62,11 +62,13 @@ export default function CourseLessonPage() {
   const getCompletionPercent = useProgressStore((s) => s.getCompletionPercent);
   const recordActivity = useStatsStore((s) => s.recordActivity);
 
-  const { data: lesson, isLoading, building, stageLabel, error } = useLesson(
-    courseId,
-    chapterIndex,
-    subtopicIndex,
-  );
+  const {
+    data: lesson,
+    isLoading,
+    building,
+    stageLabel,
+    error,
+  } = useLesson(courseId, chapterIndex, subtopicIndex);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -269,7 +271,9 @@ export default function CourseLessonPage() {
         <div style={{ fontSize: 17, fontWeight: 800, color: theme.text }}>
           {building ? "Crafting your lesson…" : "Opening lesson…"}
         </div>
-        <div style={{ fontSize: 13, color: theme.textSecondary, maxWidth: 360 }}>
+        <div
+          style={{ fontSize: 13, color: theme.textSecondary, maxWidth: 360 }}
+        >
           {stageLabel}
         </div>
       </div>
@@ -394,25 +398,6 @@ export default function CourseLessonPage() {
           ← Back to chapter
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button
-            type="button"
-            onClick={() => setQuizOpen(true)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 12px",
-              borderRadius: 999,
-              border: `1px solid ${theme.primary}55`,
-              background: `${theme.primary}18`,
-              color: theme.primary,
-              fontSize: 12,
-              fontWeight: 800,
-              cursor: "pointer",
-            }}
-          >
-            Test Knowledge · Generate Quiz
-          </button>
           <span
             style={{
               fontSize: 12,
@@ -429,7 +414,10 @@ export default function CourseLessonPage() {
         <LessonCompleteCard
           total={total}
           chapterIndex={chapterIndex}
-          totalChapters={Math.max(1, parseChaptersList(course?.chapters).length)}
+          totalChapters={Math.max(
+            1,
+            parseChaptersList(course?.chapters).length,
+          )}
           chapterTitle={
             parseChaptersList(course?.chapters)[chapterIndex]?.title ??
             `Chapter ${chapterIndex + 1}`
@@ -446,7 +434,11 @@ export default function CourseLessonPage() {
         />
       ) : (
         <div>
-          <LessonStage slide={currentSlide} index={currentIndex} total={total} />
+          <LessonStage
+            slide={currentSlide}
+            index={currentIndex}
+            total={total}
+          />
 
           <LessonProgress index={currentIndex} total={total} />
 
@@ -568,8 +560,8 @@ export default function CourseLessonPage() {
         const chaptersList = parseChaptersList(course?.chapters);
         const currentCh = chaptersList[chapterIndex];
         const chSubCount = currentCh?.subtopics?.length ?? 1;
-        const chapterDone = Array.from({ length: chSubCount }).every(
-          (_, si) => isQuizPassed(courseId, chapterIndex, si),
+        const chapterDone = Array.from({ length: chSubCount }).every((_, si) =>
+          isQuizPassed(courseId, chapterIndex, si),
         );
         const hasNextSub = subtopicIndex + 1 < chSubCount;
         const chaptersListing = chaptersList.map((ch, idx) => {
@@ -594,9 +586,7 @@ export default function CourseLessonPage() {
             grade={celebrationGrade}
             courseId={courseId}
             chapterIndex={chapterIndex}
-            chapterTitle={
-              currentCh?.title ?? `Chapter ${chapterIndex + 1}`
-            }
+            chapterTitle={currentCh?.title ?? `Chapter ${chapterIndex + 1}`}
             totalChapters={Math.max(1, chaptersList.length)}
             chapterCompleted={chapterDone}
             hasNextSubtopic={hasNextSub}
