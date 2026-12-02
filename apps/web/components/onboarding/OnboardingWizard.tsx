@@ -27,7 +27,13 @@ import { OnboardingStepContent } from "./steps";
 export default function OnboardingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { save } = useProfile();
+  const { profile, loading: profileLoading, save } = useProfile();
+
+  useEffect(() => {
+    if (!profileLoading && profile?.onBoarded) {
+      router.replace("/app");
+    }
+  }, [profileLoading, profile?.onBoarded, router]);
 
   const [answers, setAnswersState] = useState<OnboardingAnswers>({
     ...EMPTY_ONBOARDING_ANSWERS,

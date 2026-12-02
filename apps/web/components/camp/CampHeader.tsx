@@ -98,7 +98,7 @@ export default function CampHeader({
       icon: "logout",
       danger: true,
       onClick: () => {
-        void signOut({ redirectUrl: "/login" });
+        void signOut({ redirectUrl: "/" });
       },
     },
   ];

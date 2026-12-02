@@ -33,6 +33,7 @@ import ProfileStatCard from "../../component/profile/ProfileStatCard";
 import ProfileTabs, {
   type ProfileTabItem,
 } from "../../component/profile/ProfileTabs";
+import FolderCardRN from "../../component/ui3d/FolderCardRN";
 import { BREAKPOINTS } from "../../constants/layout";
 import { fontFamily } from "../../constants/themes";
 import { useAuth } from "../../contexts/AuthContext";
@@ -163,7 +164,7 @@ export default function ProfileScreen() {
   const performSignOut = useCallback(async () => {
     try {
       await signOut();
-      router.replace("/login");
+      router.replace("/");
     } catch (error) {
       console.error("[Profile] sign out failed:", error);
       const message =
@@ -337,9 +338,10 @@ export default function ProfileScreen() {
     <ErrorBoundary>
       <ScreenContainer edges={["top"]} width="full">
         <ScrollView
+          style={{ flex: 1, backgroundColor: "#F4F6F6" }}
           contentContainerStyle={[
             styles.scroll,
-            { paddingBottom: tabBarInset + 24 },
+            { paddingBottom: tabBarInset + 24, paddingTop: 12 },
           ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -347,16 +349,22 @@ export default function ProfileScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor={theme.primary}
-              colors={[theme.primary]}
-              progressBackgroundColor={theme.surface}
+              tintColor="#169C8E"
+              colors={["#169C8E"]}
+              progressBackgroundColor="#FFFFFF"
             />
           }
         >
           <View style={[styles.page, { maxWidth: contentMax }]}>
-            <View
-              style={[styles.layout, isDesktop && styles.layoutDesktop]}
+            <FolderCardRN
+              title="Profile"
+              subtitle="Your learning identity, skills & achievements"
+              icon="completion"
+              style={{ marginBottom: 14 }}
             >
+              <View
+                style={[styles.layout, isDesktop && styles.layoutDesktop]}
+              >
               {isDesktop ? (
                 <View style={styles.rail}>
                   {hero}
@@ -411,6 +419,7 @@ export default function ProfileScreen() {
                 ) : null}
               </View>
             </View>
+            </FolderCardRN>
           </View>
         </ScrollView>
       </ScreenContainer>

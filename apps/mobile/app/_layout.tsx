@@ -155,7 +155,7 @@ function NavigationGuard() {
       if (loading) return;
       AsyncStorage.removeItem(SAVED_USER_KEY);
       if (!inAuthGroup && !isPublicPage) {
-        router.replace("/login");
+        router.replace("/");
       }
       return;
     }

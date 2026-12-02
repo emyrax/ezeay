@@ -4,9 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import NavIcon from "../../../../components/app/NavIcon";
-import DesktopDualNav, {
-  type QuestSubSection,
-} from "../../../../components/quest/DesktopDualNav";
+import { useRegisterSidebarSubNav } from "../../../../components/camp/SidebarSubNavContext";
+import { CoursesSubNavPanel } from "../../../../components/camp/SidebarSubNavPanels";
 import FolderTabSection from "../../../../components/quest/FolderTabSection";
 import { DesktopCourseCard } from "../../../../components/quest/CenterQuestCanvas";
 import {
@@ -59,9 +58,20 @@ export default function AllQuestCoursesPage() {
   const [searchText, setSearchText] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [sortBy, setSortBy] = useState<CourseSort>("recent");
-  const [activeSubSection, setActiveSubSection] =
-    useState<QuestSubSection>("My Overview");
   const attemptedRef = useRef<Set<string>>(new Set());
+
+  useRegisterSidebarSubNav(
+    () => (
+      <CoursesSubNavPanel
+        activeFilter={activeFilter}
+        onSelectFilter={setActiveFilter}
+        onOpenQuests={() => router.push("/app/quests")}
+        onOpenCoach={() => router.push("/app/coach")}
+      />
+    ),
+    [activeFilter, router],
+    { variant: "dark" },
+  );
 
   useEffect(() => {
     if (!progressLoaded) loadProgress();
@@ -219,12 +229,6 @@ export default function AllQuestCoursesPage() {
     }
   };
 
-  const handleSubSectionSelect = (section: QuestSubSection) => {
-    setActiveSubSection(section);
-    if (section === "My Overview") setActiveFilter("all");
-    else if (section === "Favorites") setActiveFilter("favourites");
-  };
-
   const filterControls = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div
@@ -374,13 +378,6 @@ export default function AllQuestCoursesPage() {
   return (
     <div className="quest-workspace-shell">
       <Svg3DDefs />
-
-      <DesktopDualNav
-        activeSubSection={activeSubSection}
-        onSelectSubSection={handleSubSectionSelect}
-        onOpenQuestLog={() => router.push("/app/quests")}
-        onOpenUpgrade={() => router.push("/app/profile")}
-      />
 
       <main className="quest-center-canvas" style={{ maxWidth: 1220, margin: "0 auto", width: "100%" }}>
         <div

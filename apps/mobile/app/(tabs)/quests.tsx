@@ -27,19 +27,22 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import Svg, { Path } from "react-native-svg";
+
 import ConfirmDialog from "../../component/ConfirmDialog";
 import DropdownSelect, { DropdownOption } from "../../component/DropdownSelect";
 import ErrorBoundary from "../../component/ErrorBoundary";
-import GradientOutlineContainer from "../../component/GradientOutlineContainer";
 import MascotAnimation from "../../component/MascotAnimation";
 import ProgressBar from "../../component/ProgressBar";
 import VoicePromptRecorder from "../../component/VoicePromptRecorder";
 import QuestOverviewCard from "../../component/QuestOverviewCard";
+import FolderCardRN from "../../component/ui3d/FolderCardRN";
+import { MobileBadge3DIcon } from "../../component/ui3d/Mobile3DSvg";
+import WeeklyStreakCardRN from "../../component/ui3d/WeeklyStreakCardRN";
 import {
   CourseProgressPair,
   ProfileCard,
   SpecialChallengesCard,
-  WeeklyStreakCard,
 } from "../../component/quest/QuestRailCards";
 import {
   HackathonCarousel,
@@ -66,6 +69,7 @@ import {
   type AiProvider,
 } from "../../lib/providers/modelRegistry";
 import { getGridColumns } from "../../lib/responsive";
+import { useCheckInStore } from "../../store/checkInStore";
 import { useEnrollmentStore } from "../../store/courseEnrollmentStore";
 import { useCourseStore } from "../../store/courseStore";
 import { useModelStore } from "../../store/modelStore";
@@ -108,6 +112,8 @@ export default function QuestsScreen() {
   const deleteCourse = useCourseStore((s) => s.deleteCourse);
   const enrollments = useEnrollmentStore((s) => s.enrollments);
   const fetchEnrollments = useEnrollmentStore((s) => s.fetchEnrollments);
+  const currentStreak = useCheckInStore((s) => s.currentStreak);
+  const lastCheckInDate = useCheckInStore((s) => s.lastCheckInDate);
   const { selectedModel, setSelectedModel } = useModelStore();
 
   const DOUBLE_TAP_MS = 300;
@@ -611,7 +617,11 @@ export default function QuestsScreen() {
     <TouchableOpacity
       style={[
         styles.optionCard,
-        { backgroundColor: theme.surface },
+        {
+          backgroundColor: "#FFFFFF",
+          borderWidth: 1,
+          borderColor: "#D1DAD7",
+        },
         isWebWide && styles.optionCardWide,
         isWebWide && isDesktop && styles.optionCardRow,
         generating && styles.optionCardDisabled,
@@ -623,12 +633,14 @@ export default function QuestsScreen() {
       disabled={generating}
       activeOpacity={0.7}
     >
-      <View style={styles.optionIconWrap}>
-        <Ionicons name="sparkles" size={28} color={theme.accent} />
+      <View style={[styles.optionIconWrap, { backgroundColor: "#EBF5F3" }]}>
+        <MobileBadge3DIcon kind="sparkle" size={26} />
       </View>
       <View style={styles.optionTextWrap}>
-        <Text style={styles.optionTitle}>Generate AI Course</Text>
-        <Text style={[styles.optionSubtitle, { color: theme.textSecondary }]}>
+        <Text style={[styles.optionTitle, { color: "#102024" }]}>
+          Generate AI Course
+        </Text>
+        <Text style={[styles.optionSubtitle, { color: "#52666A" }]}>
           {generating
             ? "Generating your course…"
             : "Create a personalized learning quest"}
@@ -637,7 +649,7 @@ export default function QuestsScreen() {
       {generating ? (
         <MascotAnimation action="mascot_emitting_energy" height={44} />
       ) : (
-        <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
+        <Ionicons name="chevron-forward" size={20} color="#52666A" />
       )}
     </TouchableOpacity>
   );
@@ -646,42 +658,48 @@ export default function QuestsScreen() {
     <TouchableOpacity
       style={[
         styles.optionCard,
-        { backgroundColor: theme.surface },
+        {
+          backgroundColor: "#FFFFFF",
+          borderWidth: 1,
+          borderColor: "#D1DAD7",
+        },
         isWebWide && styles.optionCardWide,
         isWebWide && isDesktop && styles.optionCardRow,
       ]}
       activeOpacity={0.7}
     >
-      <View style={styles.optionIconWrap}>
-        <Ionicons name="people" size={28} color={theme.primary} />
+      <View style={[styles.optionIconWrap, { backgroundColor: "#EBF5F3" }]}>
+        <MobileBadge3DIcon kind="explore" size={26} />
       </View>
       <View style={styles.optionTextWrap}>
         <View style={styles.optionTitleRow}>
-          <Text style={styles.optionTitle}>Join a Class</Text>
+          <Text style={[styles.optionTitle, { color: "#102024" }]}>
+            Join a Class
+          </Text>
           <View
             style={[
               styles.soonBadge,
               {
-                backgroundColor: theme.accent + "1F",
-                borderColor: theme.accent + "33",
+                backgroundColor: "#E6F4F1",
+                borderColor: "#B7DFD8",
               },
             ]}
           >
-            <Text style={[styles.soonBadgeText, { color: theme.accent }]}>
+            <Text style={[styles.soonBadgeText, { color: "#0F6C6E" }]}>
               Coming Soon
             </Text>
           </View>
         </View>
-        <Text style={[styles.optionSubtitle, { color: theme.textSecondary }]}>
+        <Text style={[styles.optionSubtitle, { color: "#52666A" }]}>
           Group quests & live sessions — coming soon
         </Text>
       </View>
-     </TouchableOpacity>
+    </TouchableOpacity>
   );
 
   return (
     <ErrorBoundary>
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
+      <SafeAreaView style={[styles.container, { backgroundColor: "#F4F6F6" }]}>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
@@ -693,91 +711,81 @@ export default function QuestsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={theme.primary}
+              tintColor="#0E7C7B"
             />
           }
         >
           <View style={[styles.page, isWeb && styles.pageWeb]}>
-            <View style={styles.headerRow}>
+            <View
+              style={[
+                styles.headerRow,
+                {
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: 18,
+                  marginHorizontal: 16,
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  borderWidth: 1,
+                  borderColor: "#D7E0DD",
+                },
+              ]}
+            >
               <View style={styles.brandBlock}>
-                <Image
-                  source={images.brandYuinxTrans}
-                  style={styles.brandLogo}
-                  resizeMode="contain"
-                />
+                <MobileBadge3DIcon kind="quests" size={24} />
+                <Text style={styles.headerTitleText}>Quests</Text>
               </View>
               <View style={styles.userGroup}>
                 <View style={styles.gemPill}>
                   <Image source={images.goldCoinIcon} style={styles.coinIcon} />
                   <Text style={styles.gemText}>{profile?.coins ?? 0} Gems</Text>
                 </View>
-                <View style={styles.avatarStack}>
-                  
-                  <View
-                    style={[
-                      styles.notificationBadge,
-                      { backgroundColor: theme.primary },
-                    ]}
-                  >
-                    <Text style={styles.notificationText}>12</Text>
-                  </View>
-                </View>
               </View>
             </View>
 
             <View style={styles.questDashboardTop}>
               <ProfileCard />
-              <WeeklyStreakCard />
+              <WeeklyStreakCardRN
+                currentStreak={currentStreak}
+                lastCheckInDate={lastCheckInDate}
+              />
             </View>
 
-            {isWebWide ? (
-              <View style={styles.heroRow}>
-                <View style={styles.heroMain}>
-                  <Text
-                    style={[
-                      styles.sectionTitle,
-                      styles.sectionTitleWide,
-                      { color: theme.text },
-                    ]}
-                  >
-                    My AI Quests
-                  </Text>
-                  <Text
-                    style={[
-                      styles.heroSubtitle,
-                      { color: theme.textSecondary },
-                    ]}
-                  >
-                    Build a learning path around what you&apos;re curious about.
-                  </Text>
-                  <View
-                    style={[
-                      styles.heroActions,
-                      isDesktop && styles.heroActionsRow,
-                    ]}
-                  >
+            <View style={{ paddingHorizontal: 16, marginTop: 18 }}>
+              <FolderCardRN
+                title="My AI Quests"
+                subtitle="Build a learning path around your curiosity"
+                icon="quests"
+              >
+                {isWebWide ? (
+                  <View style={styles.heroRow}>
+                    <View style={styles.heroMain}>
+                      <View
+                        style={[
+                          styles.heroActions,
+                          isDesktop && styles.heroActionsRow,
+                        ]}
+                      >
+                        {generateOptionCard}
+                        {joinOptionCard}
+                      </View>
+                    </View>
+                    <View style={styles.heroSide}>
+                      <QuestOverviewCard
+                        total={questStats.total}
+                        inProgress={questStats.inProgress}
+                        completed={questStats.completed}
+                        gems={questStats.gems}
+                      />
+                    </View>
+                  </View>
+                ) : (
+                  <View style={{ gap: 10 }}>
                     {generateOptionCard}
                     {joinOptionCard}
                   </View>
-                </View>
-                <View style={styles.heroSide}>
-                  <QuestOverviewCard
-                    total={questStats.total}
-                    inProgress={questStats.inProgress}
-                    completed={questStats.completed}
-                    gems={questStats.gems}
-                  />
-                </View>
-              </View>
-            ) : (
-              <>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                  My AI Quests
-                </Text>
-                {generateOptionCard}
-                {joinOptionCard}
-              </>
-            )}
+                )}
+              </FolderCardRN>
+            </View>
 
             <Modal
               visible={showCreateModal}
@@ -788,199 +796,235 @@ export default function QuestsScreen() {
               <View
                 style={[
                   styles.modalOverlay,
+                  { backgroundColor: "rgba(8, 36, 40, 0.52)" },
                   showWebDialog && styles.modalOverlayDialog,
                 ]}
               >
                 <View
                   style={[
-                    styles.modalContainer,
-                    { backgroundColor: theme.bg },
-                    showWebDialog && styles.modalContainerDialog,
+                    styles.folderModalOuter,
+                    showWebDialog && styles.folderModalOuterDialog,
                   ]}
                 >
-                  <View style={styles.modalHeader}>
-                    <Text style={styles.modalTitle}>Create Your AI Quest</Text>
-                    <TouchableOpacity onPress={closeCreateModal}>
-                      <Ionicons
-                        name="close-circle"
-                        size={28}
-                        color={theme.textMuted}
+                  <View style={styles.folderTabHeaderRow}>
+                    <View style={styles.folderTabShoulderLeft}>
+                      <MobileBadge3DIcon kind="clipboardFolder" size={26} />
+                      <Text style={styles.folderTabChipText}>AI Quest</Text>
+                    </View>
+                    <Svg width={22} height={36} viewBox="0 0 22 36">
+                      <Path
+                        d="M0 0 C10 0 12 36 22 36 L0 36 Z"
+                        fill="#EEF2F1"
                       />
-                    </TouchableOpacity>
+                    </Svg>
+                    <View style={styles.folderTabShoulderRight} />
                   </View>
 
-                  <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                    keyboardDismissMode="on-drag"
-                  >
-                    <View
-                      style={[
-                        styles.inputBox,
-                        { backgroundColor: theme.surfaceAlt },
-                      ]}
+                  <View style={styles.folderModalContainer}>
+                    <View style={styles.modalHeader}>
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text style={[styles.modalTitle, { color: "#102024" }]}>
+                          Generate a quest
+                        </Text>
+                        <Text style={styles.modalSubtitle}>
+                          Describe what you want to learn and craft an AI path.
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={closeCreateModal}
+                        style={styles.modalCloseCircle}
+                        accessibilityLabel="Close modal"
+                      >
+                        <MobileBadge3DIcon kind="close" size={16} />
+                      </TouchableOpacity>
+                    </View>
+
+                    <ScrollView
+                      showsVerticalScrollIndicator={false}
+                      keyboardShouldPersistTaps="handled"
+                      keyboardDismissMode="on-drag"
                     >
-                      <TextInput
-                        placeholder={
-                          'Describe what you want to learn...\ne.g., "Master Python Basics"'
-                        }
-                        placeholderTextColor={theme.textMuted}
-                        multiline
-                        value={description}
-                        onChangeText={setDescription}
-                        editable={!generating}
+                      <View
                         style={[
-                          styles.textInput,
-                          styles.textArea,
-                        ]}
-                      />
-                      <VoicePromptRecorder
-                        variant="docked"
-                        mode="quest_prompt"
-                        existingText={description}
-                        disabled={generating}
-                        getToken={getToken}
-                        onApplyText={setDescription}
-                      />
-                    </View>
-
-                    {formError ? (
-                      <Text style={[styles.formError, { color: theme.danger }]}>
-                        {formError}
-                      </Text>
-                    ) : null}
-
-                    <View style={styles.configRow}>
-                      <View style={styles.configCol}>
-                        <Text
-                          style={[
-                            styles.fieldLabel,
-                            { color: theme.textSecondary },
-                          ]}
-                        >
-                          Category
-                        </Text>
-                        {showCategoryInput ? (
-                          <TextInput
-                            placeholder={
-                              interests.length > 0
-                                ? "Enter a new category or interest..."
-                                : "Enter a category or interest..."
-                            }
-                            placeholderTextColor={theme.textMuted}
-                            value={customCategory}
-                            onChangeText={setCustomCategory}
-                            style={[
-                              styles.textInput,
-                              styles.categoryInput,
-                              { backgroundColor: theme.surfaceAlt },
-                            ]}
-                          />
-                        ) : (
-                          <DropdownSelect
-                            options={interestOptions}
-                            selected={activeCategory}
-                            title="Select Category"
-                            onSelect={(val) => {
-                              if (val === ADD_NEW_INTEREST) {
-                                setAddingCategory(true);
-                                setCustomCategory("");
-                              } else {
-                                setCategory(val);
-                                setAddingCategory(false);
-                              }
-                            }}
-                          />
-                        )}
-                      </View>
-                      <View style={styles.configCol}>
-                        <Text
-                          style={[
-                            styles.fieldLabel,
-                            { color: theme.textSecondary },
-                          ]}
-                        >
-                          Difficulty
-                        </Text>
-                        <DropdownSelect
-                          options={DIFFICULTY_OPTIONS}
-                          selected={difficulty}
-                          title="Select Difficulty"
-                          onSelect={setDifficulty}
-                        />
-                      </View>
-                    </View>
-
-                    <Pressable
-                      style={[
-                        styles.modelRow,
-                        { backgroundColor: theme.surfaceAlt },
-                      ]}
-                      onPress={() => setShowModelPicker(true)}
-                    >
-                      <View style={styles.modelRowTextWrap}>
-                        <Text
-                          style={[
-                            styles.fieldLabel,
-                            { color: theme.textSecondary },
-                          ]}
-                        >
-                          AI Model
-                        </Text>
-                        <Text style={styles.modelRowLabel} numberOfLines={1}>
-                          {selectedModelLabel}
-                        </Text>
-                      </View>
-                      <Ionicons name="chevron-down" size={18} color="#FFFFFF" />
-                    </Pressable>
-
-                    <View style={styles.personalisedRow}>
-                      <View style={styles.personalisedTextWrap}>
-                        <Text
-                          style={[
-                            styles.fieldLabel,
-                            { color: theme.textSecondary },
-                          ]}
-                        >
-                          Personalised
-                        </Text>
-                        <Text
-                          style={[
-                            styles.personalisedSub,
-                            { color: theme.textMuted },
-                          ]}
-                        >
-                          Tailor the whole course to your department, year of
-                          study & profile
-                        </Text>
-                      </View>
-                      <Switch
-                        value={personalised}
-                        onValueChange={setPersonalised}
-                      />
-                    </View>
-
-                    <Pressable onPress={handleGenerate} disabled={generating}>
-                      <LinearGradient
-                        colors={[theme.accent, theme.primary]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={[
-                          styles.ctaButton,
-                          createShadow(theme.accent, 0, 0, 10, 0.6),
-                          generating && styles.ctaButtonDisabled,
+                          styles.inputBox,
+                          {
+                            backgroundColor: "#DCE4E2",
+                            borderColor: "#C4D0CE",
+                          },
                         ]}
                       >
-                        {generating ? (
-                          <ActivityIndicator color="#FFF" size="small" />
-                        ) : (
-                          <Text style={styles.ctaText}>GENERATE MY COURSE</Text>
-                        )}
-                      </LinearGradient>
-                    </Pressable>
+                        <TextInput
+                          placeholder={
+                            'Describe what you want to learn...\ne.g., "Master Python Basics"'
+                          }
+                          placeholderTextColor="#5C6F73"
+                          multiline
+                          value={description}
+                          onChangeText={setDescription}
+                          editable={!generating}
+                          style={[
+                            styles.textInput,
+                            styles.textArea,
+                            { color: "#102024" },
+                          ]}
+                        />
+                        <VoicePromptRecorder
+                          variant="docked"
+                          mode="quest_prompt"
+                          existingText={description}
+                          disabled={generating}
+                          getToken={getToken}
+                          onApplyText={setDescription}
+                        />
+                      </View>
 
-                    <View style={{ height: 40 }} />
-                  </ScrollView>
+                      {formError ? (
+                        <Text style={[styles.formError, { color: "#B91C1C" }]}>
+                          {formError}
+                        </Text>
+                      ) : null}
+
+                      <View style={styles.configRow}>
+                        <View style={styles.configCol}>
+                          <Text
+                            style={[styles.fieldLabel, { color: "#32494D" }]}
+                          >
+                            Category
+                          </Text>
+                          {showCategoryInput ? (
+                            <TextInput
+                              placeholder={
+                                interests.length > 0
+                                  ? "Enter a new category or interest..."
+                                  : "Enter a category or interest..."
+                              }
+                              placeholderTextColor="#5C6F73"
+                              value={customCategory}
+                              onChangeText={setCustomCategory}
+                              style={[
+                                styles.textInput,
+                                styles.categoryInput,
+                                {
+                                  backgroundColor: "#E5ECEA",
+                                  borderWidth: 1,
+                                  borderColor: "#BFCBC9",
+                                  color: "#102024",
+                                },
+                              ]}
+                            />
+                          ) : (
+                            <DropdownSelect
+                              options={interestOptions}
+                              selected={activeCategory}
+                              title="Select Category"
+                              onSelect={(val) => {
+                                if (val === ADD_NEW_INTEREST) {
+                                  setAddingCategory(true);
+                                  setCustomCategory("");
+                                } else {
+                                  setCategory(val);
+                                  setAddingCategory(false);
+                                }
+                              }}
+                            />
+                          )}
+                        </View>
+                        <View style={styles.configCol}>
+                          <Text
+                            style={[styles.fieldLabel, { color: "#32494D" }]}
+                          >
+                            Difficulty
+                          </Text>
+                          <DropdownSelect
+                            options={DIFFICULTY_OPTIONS}
+                            selected={difficulty}
+                            title="Select Difficulty"
+                            onSelect={setDifficulty}
+                          />
+                        </View>
+                      </View>
+
+                      <Pressable
+                        style={[
+                          styles.modelRow,
+                          {
+                            backgroundColor: "#E5ECEA",
+                            borderWidth: 1,
+                            borderColor: "#BFCBC9",
+                          },
+                        ]}
+                        onPress={() => setShowModelPicker(true)}
+                      >
+                        <View style={styles.modelRowTextWrap}>
+                          <Text
+                            style={[styles.fieldLabel, { color: "#4E6468" }]}
+                          >
+                            AI Model
+                          </Text>
+                          <Text
+                            style={[styles.modelRowLabel, { color: "#102024" }]}
+                            numberOfLines={1}
+                          >
+                            {selectedModelLabel}
+                          </Text>
+                        </View>
+                        <Ionicons
+                          name="chevron-down"
+                          size={18}
+                          color="#09363D"
+                        />
+                      </Pressable>
+
+                      <View style={styles.personalisedRow}>
+                        <View style={styles.personalisedTextWrap}>
+                          <Text
+                            style={[styles.fieldLabel, { color: "#102024" }]}
+                          >
+                            Personalised
+                          </Text>
+                          <Text
+                            style={[
+                              styles.personalisedSub,
+                              { color: "#52666A" },
+                            ]}
+                          >
+                            Tailor the whole course to your department, year of
+                            study &amp; profile
+                          </Text>
+                        </View>
+                        <Switch
+                          value={personalised}
+                          onValueChange={setPersonalised}
+                        />
+                      </View>
+
+                      <Pressable onPress={handleGenerate} disabled={generating}>
+                        <LinearGradient
+                          colors={["#1E636B", "#093238"]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 0, y: 1 }}
+                          style={[
+                            styles.ctaButton,
+                            createShadow("#093238", 0, 4, 10, 0.35),
+                            generating && styles.ctaButtonDisabled,
+                          ]}
+                        >
+                          {generating ? (
+                            <ActivityIndicator color="#FFF" size="small" />
+                          ) : (
+                            <View style={styles.ctaInnerRow}>
+                              <MobileBadge3DIcon kind="rocket" size={18} />
+                              <Text style={styles.ctaText}>
+                                GENERATE MY QUEST
+                              </Text>
+                            </View>
+                          )}
+                        </LinearGradient>
+                      </Pressable>
+
+                      <View style={{ height: 24 }} />
+                    </ScrollView>
+                  </View>
                 </View>
               </View>
             </Modal>
@@ -994,25 +1038,27 @@ export default function QuestsScreen() {
               <View
                 style={[
                   styles.pickerOverlay,
+                  { backgroundColor: "rgba(8, 36, 40, 0.52)" },
                   showWebDialog && styles.modalOverlayDialog,
                 ]}
               >
                 <View
                   style={[
                     styles.pickerContainer,
-                    { backgroundColor: theme.bg },
+                    { backgroundColor: "#EEF2F1" },
                     showWebDialog && styles.modalContainerDialog,
                     showWebDialog && styles.pickerContainerDialog,
                   ]}
                 >
                   <View style={styles.modalHeader}>
-                    <Text style={styles.modalTitle}>Select AI Model</Text>
-                    <TouchableOpacity onPress={() => setShowModelPicker(false)}>
-                      <Ionicons
-                        name="close-circle"
-                        size={28}
-                        color={theme.textMuted}
-                      />
+                    <Text style={[styles.modalTitle, { color: "#102024" }]}>
+                      Select AI Model
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setShowModelPicker(false)}
+                      style={styles.modalCloseCircle}
+                    >
+                      <MobileBadge3DIcon kind="close" size={16} />
                     </TouchableOpacity>
                   </View>
                   <ScrollView showsVerticalScrollIndicator={false}>
@@ -1021,7 +1067,7 @@ export default function QuestsScreen() {
                         <Text
                           style={[
                             styles.pickerGroupTitle,
-                            { color: theme.textSecondary },
+                            { color: "#4E6468" },
                           ]}
                         >
                           {AI_PROVIDER_LABELS[group.provider]}
@@ -1033,10 +1079,10 @@ export default function QuestsScreen() {
                               key={m.ref}
                               style={[
                                 styles.pickerItem,
-                                { backgroundColor: theme.surfaceAlt },
-                                active && {
-                                  borderColor: theme.primary,
+                                {
+                                  backgroundColor: "#FFFFFF",
                                   borderWidth: 1,
+                                  borderColor: active ? "#0E7C7B" : "#D3DDDA",
                                 },
                               ]}
                               onPress={() => {
@@ -1047,7 +1093,10 @@ export default function QuestsScreen() {
                               <View style={styles.pickerItemTextWrap}>
                                 <View style={styles.pickerItemTopRow}>
                                   <Text
-                                    style={styles.pickerLabel}
+                                    style={[
+                                      styles.pickerLabel,
+                                      { color: "#102024" },
+                                    ]}
                                     numberOfLines={1}
                                   >
                                     {m.label}
@@ -1058,11 +1107,11 @@ export default function QuestsScreen() {
                                       m.tier === "paid"
                                         ? {
                                             backgroundColor:
-                                              "rgba(245,158,11,0.15)",
+                                              "rgba(245,158,11,0.16)",
                                           }
                                         : {
                                             backgroundColor:
-                                              "rgba(16,185,129,0.15)",
+                                              "rgba(16,185,129,0.16)",
                                           },
                                     ]}
                                   >
@@ -1072,8 +1121,8 @@ export default function QuestsScreen() {
                                         {
                                           color:
                                             m.tier === "paid"
-                                              ? "#F59E0B"
-                                              : "#10B981",
+                                              ? "#B45309"
+                                              : "#047857",
                                         },
                                       ]}
                                     >
@@ -1085,7 +1134,7 @@ export default function QuestsScreen() {
                                   <Text
                                     style={[
                                       styles.pickerNote,
-                                      { color: theme.textMuted },
+                                      { color: "#52666A" },
                                     ]}
                                   >
                                     {m.note}
@@ -1096,7 +1145,7 @@ export default function QuestsScreen() {
                                 <Ionicons
                                   name="checkmark"
                                   size={20}
-                                  color={theme.primary}
+                                  color="#0E7C7B"
                                 />
                               )}
                             </Pressable>
@@ -1110,508 +1159,284 @@ export default function QuestsScreen() {
               </View>
             </Modal>
 
-            {!isEnrolledFilter && (
-              <Text
-                style={styles.coursesTitle}
-                onLayout={(e) => {
-                  generatedSectionYRef.current = e.nativeEvent.layout.y;
-                }}
+            <View
+              style={{ paddingHorizontal: 16, marginTop: 18 }}
+              onLayout={(e) => {
+                generatedSectionYRef.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <FolderCardRN
+                title="Your Courses"
+                subtitle="AI-generated & enrolled paths"
+                icon="play"
               >
-                My AI Generated Courses
-              </Text>
-            )}
-
-            {(userCourses.length > 0 || enrolledCourses.length > 0) && (
-              <View style={styles.coursesToolbar}>
-                {!isEnrolledFilter && (
-                  <View
-                    style={[
-                      styles.searchBox,
-                      {
-                        backgroundColor: theme.surface,
-                        borderColor: theme.border,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="search" size={16} color={theme.textMuted} />
-                    <TextInput
-                      style={styles.searchInput}
-                      placeholder="Search your courses..."
-                      placeholderTextColor={theme.textMuted}
-                      value={searchText}
-                      onChangeText={(t) => {
-                        setSearchText(t);
-                        setVisibleCount(5);
-                      }}
-                    />
-                    {searchText.length > 0 && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setSearchText("");
+                {(userCourses.length > 0 || enrolledCourses.length > 0) && (
+                  <View style={[styles.coursesToolbar, { marginHorizontal: 0, marginTop: 0 }]}>
+                    {!isEnrolledFilter && (
+                      <View
+                        style={[
+                          styles.searchBox,
+                          {
+                            backgroundColor: "#FFFFFF",
+                            borderColor: "#BFCBC9",
+                          },
+                        ]}
+                      >
+                        <Ionicons name="search" size={16} color="#52666A" />
+                        <TextInput
+                          style={[styles.searchInput, { color: "#102024" }]}
+                          placeholder="Search your courses..."
+                          placeholderTextColor="#6B7E82"
+                          value={searchText}
+                          onChangeText={(t) => {
+                            setSearchText(t);
+                            setVisibleCount(5);
+                          }}
+                        />
+                        {searchText.length > 0 && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setSearchText("");
+                              setVisibleCount(5);
+                            }}
+                            hitSlop={8}
+                          >
+                            <Ionicons
+                              name="close-circle"
+                              size={16}
+                              color="#52666A"
+                            />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+                    <View style={styles.filterWrap}>
+                      <DropdownSelect
+                        options={filterOptions}
+                        selected={activeFilter}
+                        title="Filter Courses"
+                        onSelect={(v) => {
+                          setActiveFilter(v);
                           setVisibleCount(5);
                         }}
-                        hitSlop={8}
-                      >
-                        <Ionicons
-                          name="close-circle"
-                          size={16}
-                          color={theme.textMuted}
-                        />
-                      </TouchableOpacity>
-                    )}
+                      />
+                    </View>
                   </View>
                 )}
-                <View style={styles.filterWrap}>
-                  <DropdownSelect
-                    options={filterOptions}
-                    selected={activeFilter}
-                    title="Filter Courses"
-                    onSelect={(v) => {
-                      setActiveFilter(v);
-                      setVisibleCount(5);
-                    }}
-                  />
-                </View>
-              </View>
-            )}
 
-            {!isEnrolledFilter &&
-              userCourses.length === 0 &&
-              enrolledCourses.length === 0 && (
-                <View style={styles.emptyState}>
-                  <MascotAnimation action="mascot_posing" height={120} />
-                  <Text
-                    style={[styles.emptyText, { color: theme.textSecondary }]}
-                  >
-                    No courses yet. Describe what you want to learn and generate
-                    your first course!
-                  </Text>
-                </View>
-              )}
-
-            {!isEnrolledFilter &&
-              userCourses.length > 0 &&
-              filteredCourses.length === 0 && (
-                <View style={styles.emptyState}>
-                  <MascotAnimation action="mascot_posing" height={112} />
-                  <Text
-                    style={[styles.emptyText, { color: theme.textSecondary }]}
-                  >
-                    {activeFilter === "favourites"
-                      ? "No favourite courses yet — long-press a course and choose 'Add to favourites'."
-                      : "No courses match your search or selected interest."}
-                  </Text>
-                </View>
-              )}
-
-            {courseError ? (
-              <View
-                style={[
-                  styles.errorBanner,
-                  {
-                    backgroundColor: theme.danger + "15",
-                    borderColor: theme.danger,
-                  },
-                ]}
-              >
-                <Text style={[styles.errorText, { color: theme.danger }]}>
-                  {courseError}
-                </Text>
-              </View>
-            ) : null}
-
-            {!isEnrolledFilter && (
-              <>
-                <View
-                  style={useWebGrid ? styles.courseGrid : undefined}
-                  onLayout={
-                    useWebGrid
-                      ? (e) =>
-                          setGridWidth(
-                            Math.max(
-                              0,
-                              e.nativeEvent.layout.width -
-                                COURSE_GRID_PADDING * 2,
-                            ),
-                          )
-                      : undefined
-                  }
-                >
-                  {paginatedCourses.map((course) => {
-                    const isGenerating = course.id.startsWith("generating_");
-                    const enrollment = getEnrollmentForCourse(course.id);
-                    const progress =
-                      enrollment?.progress ?? course.progress ?? 0;
-                    const chapterCount =
-                      course.chapters?.length ?? course.totalChapters ?? 0;
-                    const courseAge = formatCourseAge(course.createdAt);
-
-                    if (isGenerating) {
-                      return (
-                        <View
-                          key={course.id}
-                          style={[
-                            styles.courseCard,
-                            styles.skeletonCard,
-                            useWebGrid && styles.courseCardFull,
-                            { backgroundColor: theme.surface },
-                          ]}
-                        >
-                          <View style={styles.courseCardContent}>
-                            <View style={styles.courseInfo}>
-                              <View style={styles.skeletonTitle} />
-                              <View
-                                style={[
-                                  styles.skeletonBar,
-                                  { width: "60%", marginTop: 8 },
-                                ]}
-                              />
-                              <View
-                                style={[
-                                  styles.skeletonBar,
-                                  { width: "40%", marginTop: 6 },
-                                ]}
-                              />
-                              <View style={styles.skeletonMeta}>
-                                <View
-                                  style={[styles.skeletonTag, { width: 60 }]}
-                                />
-                                <View
-                                  style={[styles.skeletonTag, { width: 80 }]}
-                                />
-                              </View>
-                            </View>
-                            <View style={styles.courseAction}>
-                              <MascotAnimation
-                                action="mascot_emitting_energy"
-                                height={64}
-                              />
-                              <Text
-                                style={[
-                                  styles.continueText,
-                                  { color: theme.textMuted, marginTop: 4 },
-                                ]}
-                              >
-                                Generating...
-                              </Text>
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    }
-
-                    return (
-                      <GradientOutlineContainer
-                        key={course.id}
-                        gradientColors={
-                          course.difficulty === "Beginner"
-                            ? [
-                                "rgba(76, 175, 80, 0.2)",
-                                "rgba(6, 182, 212, 0.2)",
-                              ]
-                            : course.difficulty === "Intermediate"
-                              ? [
-                                  "rgba(255, 152, 0, 0.2)",
-                                  "rgba(139, 92, 246, 0.2)",
-                                ]
-                              : [
-                                  "rgba(244, 67, 54, 0.2)",
-                                  "rgba(236, 72, 153, 0.2)",
-                                ]
-                        }
-                        style={[
-                          styles.courseCard,
-                          useWebGrid && styles.courseCardGrid,
-                          useWebGrid && gridCardWidth
-                            ? { width: gridCardWidth }
-                            : null,
-                        ]}
-                      >
-                        <Pressable
-                          onPress={() => handleCardPress(course.id)}
-                          onLongPress={() => handleCardLongPress(course.id)}
-                        >
-                          <View style={styles.courseCardContent}>
-                            <View style={styles.courseInfo}>
-                              <View style={styles.courseTitleRow}>
-                                <Text style={styles.courseTitle}>
-                                  {course.title}
-                                </Text>
-                                {course.pinned && (
-                                  <View style={styles.menuIndicator}>
-                                    <Ionicons
-                                      name="push"
-                                      size={13}
-                                      color="#F59E0B"
-                                    />
-                                  </View>
-                                )}
-                                {course.favorite && (
-                                  <View style={styles.favouriteBadge}>
-                                    <Ionicons
-                                      name="heart"
-                                      size={13}
-                                      color="#FB7185"
-                                    />
-                                  </View>
-                                )}
-                                <View style={styles.activeBadge}>
-                                  <Text
-                                    style={[
-                                      styles.activeBadgeText,
-                                      { color: theme.success },
-                                    ]}
-                                  >
-                                    {enrollment?.isCompleted
-                                      ? "Done"
-                                      : "Active"}
-                                  </Text>
-                                </View>
-                              </View>
-                              <Text
-                                style={[
-                                  styles.progressLabel,
-                                  { color: theme.textSecondary },
-                                ]}
-                              >
-                                Progress: {Math.round(progress * 100)}%
-                              </Text>
-                              <ProgressBar
-                                progress={progress}
-                                trackColor="#222530"
-                                filledColors={[theme.accent, theme.primary]}
-                                style={styles.progressBar}
-                              />
-                              <View style={styles.courseMeta}>
-                                {courseAge ? (
-                                  <>
-                                    <Ionicons
-                                      name="time-outline"
-                                      size={14}
-                                      color={theme.textMuted}
-                                    />
-                                    <Text
-                                      style={[
-                                        styles.metaText,
-                                        { color: theme.textMuted },
-                                      ]}
-                                    >
-                                      {courseAge}
-                                    </Text>
-                                  </>
-                                ) : null}
-                                <MaterialCommunityIcons
-                                  name={
-                                    course.difficulty === "Beginner"
-                                      ? "sprout"
-                                      : course.difficulty === "Intermediate"
-                                        ? "shield-star"
-                                        : "sword-cross"
-                                  }
-                                  size={14}
-                                  color={
-                                    course.difficulty === "Beginner"
-                                      ? theme.success
-                                      : course.difficulty === "Intermediate"
-                                        ? "#F59E0B"
-                                        : "#F44336"
-                                  }
-                                  style={
-                                    courseAge ? { marginLeft: 12 } : undefined
-                                  }
-                                />
-                                <Text
-                                  style={[
-                                    styles.metaText,
-                                    { color: theme.textSecondary },
-                                  ]}
-                                >
-                                  {course.difficulty}
-                                </Text>
-                                <Text
-                                  style={[
-                                    styles.metaText,
-                                    {
-                                      marginLeft: 16,
-                                      color: theme.textSecondary,
-                                    },
-                                  ]}
-                                >
-                                  {chapterCount} chapters
-                                </Text>
-                                {course.creatorName &&
-                                  course.creatorId !== "system" && (
-                                    <Text
-                                      style={[
-                                        styles.metaText,
-                                        {
-                                          marginLeft: 16,
-                                          color: theme.textSecondary,
-                                        },
-                                      ]}
-                                    >
-                                      by {course.creatorName}
-                                    </Text>
-                                  )}
-                              </View>
-                            </View>
-                            <View style={styles.courseAction}>
-                              <View
-                                style={[
-                                  styles.courseIconCircle,
-                                  {
-                                    backgroundColor: theme.surfaceAlt,
-                                    borderColor: theme.border,
-                                  },
-                                ]}
-                              >
-                                <Ionicons
-                                  name={getCourseIcon(course.category)}
-                                  size={28}
-                                  color={theme.accent}
-                                />
-                              </View>
-                              <Text
-                                style={[
-                                  styles.continueText,
-                                  { color: theme.info },
-                                ]}
-                              >
-                                {enrollment?.isCompleted
-                                  ? "REVIEW"
-                                  : progress > 0
-                                    ? "RESUME"
-                                    : "START"}
-                              </Text>
-                            </View>
-                          </View>
-                        </Pressable>
-                      </GradientOutlineContainer>
-                    );
-                  })}
-                </View>
-                {hasMore && (
-                  <View style={styles.loadMoreRow}>
-                    <ActivityIndicator size="small" color={theme.accent} />
-                    <Text
-                      style={[
-                        styles.loadMoreText,
-                        { color: theme.textSecondary },
-                      ]}
-                    >
-                      Loading more courses...
-                    </Text>
-                  </View>
-                )}
-              </>
-            )}
-
-            {showEnrolledSection &&
-              (enrolledCourses.length > 0 || isEnrolledFilter) && (
-                <>
-                  <Text style={styles.coursesTitle}>Enrolled</Text>
-                  {isEnrolledFilter && enrolledCourses.length === 0 && (
+                {!isEnrolledFilter &&
+                  userCourses.length === 0 &&
+                  enrolledCourses.length === 0 && (
                     <View style={styles.emptyState}>
-                      <MascotAnimation action="mascot_posing" height={112} />
-                      <Text
-                        style={[
-                          styles.emptyText,
-                          { color: theme.textSecondary },
-                        ]}
-                      >
-                        No enrolled courses yet — courses you join from other
-                        creators will appear here.
+                      <MascotAnimation action="mascot_posing" height={120} />
+                      <Text style={[styles.emptyText, { color: "#52666A" }]}>
+                        No courses yet. Describe what you want to learn and
+                        generate your first course!
                       </Text>
                     </View>
                   )}
+
+                {!isEnrolledFilter &&
+                  userCourses.length > 0 &&
+                  filteredCourses.length === 0 && (
+                    <View style={styles.emptyState}>
+                      <MascotAnimation action="mascot_posing" height={112} />
+                      <Text style={[styles.emptyText, { color: "#52666A" }]}>
+                        {activeFilter === "favourites"
+                          ? "No favourite courses yet — long-press a course and choose 'Add to favourites'."
+                          : "No courses match your search or selected interest."}
+                      </Text>
+                    </View>
+                  )}
+
+                {courseError ? (
                   <View
-                    style={useWebGrid ? styles.courseGrid : undefined}
-                    onLayout={
-                      useWebGrid
-                        ? (e) =>
-                            setGridWidth(
-                              Math.max(
-                                0,
-                                e.nativeEvent.layout.width -
-                                  COURSE_GRID_PADDING * 2,
-                              ),
-                            )
-                        : undefined
-                    }
+                    style={[
+                      styles.errorBanner,
+                      {
+                        backgroundColor: "rgba(239, 68, 68, 0.1)",
+                        borderColor: "#EF4444",
+                        marginHorizontal: 0,
+                      },
+                    ]}
                   >
-                    {enrolledCourses.map((course) => {
-                      const enrollment = getEnrollmentForCourse(course.id);
-                      const progress = enrollment?.progress ?? 0;
-                      const chapterCount = course.chapters?.length ?? 0;
-                      return (
-                        <GradientOutlineContainer
-                          key={course.id}
-                          gradientColors={
-                            course.difficulty === "Beginner"
-                              ? [
-                                  "rgba(76, 175, 80, 0.2)",
-                                  "rgba(6, 182, 212, 0.2)",
-                                ]
-                              : course.difficulty === "Intermediate"
-                                ? [
-                                    "rgba(255, 152, 0, 0.2)",
-                                    "rgba(139, 92, 246, 0.2)",
-                                  ]
-                                : [
-                                    "rgba(244, 67, 54, 0.2)",
-                                    "rgba(236, 72, 153, 0.2)",
-                                  ]
-                          }
-                          style={[
-                            styles.courseCard,
-                            useWebGrid && styles.courseCardGrid,
-                            useWebGrid && gridCardWidth
-                              ? { width: gridCardWidth }
-                              : null,
-                          ]}
-                        >
+                    <Text style={[styles.errorText, { color: "#B91C1C" }]}>
+                      {courseError}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {!isEnrolledFilter && (
+                  <>
+                    <View
+                      style={
+                        useWebGrid
+                          ? [styles.courseGrid, { paddingHorizontal: 0 }]
+                          : { gap: 12, marginTop: 12 }
+                      }
+                      onLayout={
+                        useWebGrid
+                          ? (e) =>
+                              setGridWidth(
+                                Math.max(0, e.nativeEvent.layout.width),
+                              )
+                          : undefined
+                      }
+                    >
+                      {paginatedCourses.map((course) => {
+                        const isGenerating = course.id.startsWith("generating_");
+                        const enrollment = getEnrollmentForCourse(course.id);
+                        const progress =
+                          enrollment?.progress ?? course.progress ?? 0;
+                        const chapterCount =
+                          course.chapters?.length ?? course.totalChapters ?? 0;
+                        const courseAge = formatCourseAge(course.createdAt);
+
+                        if (isGenerating) {
+                          return (
+                            <View
+                              key={course.id}
+                              style={[
+                                styles.courseCardSurface,
+                                styles.skeletonCard,
+                                useWebGrid && styles.courseCardFull,
+                              ]}
+                            >
+                              <View style={styles.courseCardContent}>
+                                <View style={styles.courseInfo}>
+                                  <View
+                                    style={[
+                                      styles.skeletonTitle,
+                                      { backgroundColor: "#DCE4E2" },
+                                    ]}
+                                  />
+                                  <View
+                                    style={[
+                                      styles.skeletonBar,
+                                      {
+                                        width: "60%",
+                                        marginTop: 8,
+                                        backgroundColor: "#E5ECEA",
+                                      },
+                                    ]}
+                                  />
+                                  <View
+                                    style={[
+                                      styles.skeletonBar,
+                                      {
+                                        width: "40%",
+                                        marginTop: 6,
+                                        backgroundColor: "#E5ECEA",
+                                      },
+                                    ]}
+                                  />
+                                </View>
+                                <View style={styles.courseAction}>
+                                  <MascotAnimation
+                                    action="mascot_emitting_energy"
+                                    height={64}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.continueText,
+                                      { color: "#52666A", marginTop: 4 },
+                                    ]}
+                                  >
+                                    Generating...
+                                  </Text>
+                                </View>
+                              </View>
+                            </View>
+                          );
+                        }
+
+                        return (
                           <Pressable
-                            onPress={() => handleCoursePress(course.id)}
+                            key={course.id}
+                            onPress={() => handleCardPress(course.id)}
+                            onLongPress={() => handleCardLongPress(course.id)}
+                            style={[
+                              styles.courseCardSurface,
+                              useWebGrid && styles.courseCardGrid,
+                              useWebGrid && gridCardWidth
+                                ? { width: gridCardWidth }
+                                : null,
+                            ]}
                           >
                             <View style={styles.courseCardContent}>
                               <View style={styles.courseInfo}>
                                 <View style={styles.courseTitleRow}>
                                   <Text
-                                    style={styles.courseTitle}
-                                    numberOfLines={1}
+                                    style={[
+                                      styles.courseTitle,
+                                      { color: "#102024" },
+                                    ]}
                                   >
                                     {course.title}
                                   </Text>
-                                  {course.creatorName && (
+                                  {course.pinned && (
+                                    <View style={styles.menuIndicator}>
+                                      <Ionicons
+                                        name="push"
+                                        size={13}
+                                        color="#D97706"
+                                      />
+                                    </View>
+                                  )}
+                                  {course.favorite && (
+                                    <View style={styles.favouriteBadge}>
+                                      <Ionicons
+                                        name="heart"
+                                        size={13}
+                                        color="#FB7185"
+                                      />
+                                    </View>
+                                  )}
+                                  <View style={styles.activeBadge}>
                                     <Text
                                       style={[
-                                        styles.metaText,
-                                        {
-                                          color: theme.textMuted,
-                                          fontWeight: "600",
-                                        },
+                                        styles.activeBadgeText,
+                                        { color: "#0F766E" },
                                       ]}
-                                      numberOfLines={1}
                                     >
-                                      by {course.creatorName}
+                                      {enrollment?.isCompleted
+                                        ? "Done"
+                                        : "Active"}
                                     </Text>
-                                  )}
+                                  </View>
                                 </View>
                                 <Text
                                   style={[
                                     styles.progressLabel,
-                                    { color: theme.textSecondary },
+                                    { color: "#52666A" },
                                   ]}
                                 >
                                   Progress: {Math.round(progress * 100)}%
                                 </Text>
                                 <ProgressBar
                                   progress={progress}
-                                  trackColor="#222530"
-                                  filledColors={[theme.accent, theme.primary]}
+                                  trackColor="#E2ECEA"
+                                  filledColors={["#1CA39E", "#09363D"]}
                                   style={styles.progressBar}
                                 />
                                 <View style={styles.courseMeta}>
+                                  {courseAge ? (
+                                    <>
+                                      <Ionicons
+                                        name="time-outline"
+                                        size={14}
+                                        color="#6B7E82"
+                                      />
+                                      <Text
+                                        style={[
+                                          styles.metaText,
+                                          { color: "#6B7E82" },
+                                        ]}
+                                      >
+                                        {courseAge}
+                                      </Text>
+                                    </>
+                                  ) : null}
                                   <MaterialCommunityIcons
                                     name={
                                       course.difficulty === "Beginner"
@@ -1623,16 +1448,19 @@ export default function QuestsScreen() {
                                     size={14}
                                     color={
                                       course.difficulty === "Beginner"
-                                        ? theme.success
+                                        ? "#0E7C7B"
                                         : course.difficulty === "Intermediate"
-                                          ? "#F59E0B"
-                                          : "#F44336"
+                                          ? "#D97706"
+                                          : "#DC2626"
+                                    }
+                                    style={
+                                      courseAge ? { marginLeft: 12 } : undefined
                                     }
                                   />
                                   <Text
                                     style={[
                                       styles.metaText,
-                                      { color: theme.textSecondary },
+                                      { color: "#52666A" },
                                     ]}
                                   >
                                     {course.difficulty}
@@ -1640,14 +1468,22 @@ export default function QuestsScreen() {
                                   <Text
                                     style={[
                                       styles.metaText,
-                                      {
-                                        marginLeft: 16,
-                                        color: theme.textSecondary,
-                                      },
+                                      { marginLeft: 12, color: "#52666A" },
                                     ]}
                                   >
                                     {chapterCount} chapters
                                   </Text>
+                                  {course.creatorName &&
+                                    course.creatorId !== "system" && (
+                                      <Text
+                                        style={[
+                                          styles.metaText,
+                                          { marginLeft: 12, color: "#52666A" },
+                                        ]}
+                                      >
+                                        by {course.creatorName}
+                                      </Text>
+                                    )}
                                 </View>
                               </View>
                               <View style={styles.courseAction}>
@@ -1655,21 +1491,17 @@ export default function QuestsScreen() {
                                   style={[
                                     styles.courseIconCircle,
                                     {
-                                      backgroundColor: theme.surfaceAlt,
-                                      borderColor: theme.border,
+                                      backgroundColor: "#EBF5F3",
+                                      borderColor: "#C5D7D4",
                                     },
                                   ]}
                                 >
-                                  <Ionicons
-                                    name={getCourseIcon(course.category)}
-                                    size={28}
-                                    color={theme.accent}
-                                  />
+                                  <MobileBadge3DIcon kind="play" size={24} />
                                 </View>
                                 <Text
                                   style={[
                                     styles.continueText,
-                                    { color: theme.info },
+                                    { color: "#09363D" },
                                   ]}
                                 >
                                   {enrollment?.isCompleted
@@ -1681,12 +1513,191 @@ export default function QuestsScreen() {
                               </View>
                             </View>
                           </Pressable>
-                        </GradientOutlineContainer>
-                      );
-                    })}
-                  </View>
-                </>
-              )}
+                        );
+                      })}
+                    </View>
+                    {hasMore && (
+                      <View style={styles.loadMoreRow}>
+                        <ActivityIndicator size="small" color="#0E7C7B" />
+                        <Text
+                          style={[styles.loadMoreText, { color: "#52666A" }]}
+                        >
+                          Loading more courses...
+                        </Text>
+                      </View>
+                    )}
+                  </>
+                )}
+
+                {showEnrolledSection &&
+                  (enrolledCourses.length > 0 || isEnrolledFilter) && (
+                    <>
+                      <Text
+                        style={[
+                          styles.coursesTitle,
+                          {
+                            color: "#102024",
+                            marginHorizontal: 0,
+                            marginTop: 18,
+                          },
+                        ]}
+                      >
+                        Enrolled
+                      </Text>
+                      {isEnrolledFilter && enrolledCourses.length === 0 && (
+                        <View style={styles.emptyState}>
+                          <MascotAnimation
+                            action="mascot_posing"
+                            height={112}
+                          />
+                          <Text style={[styles.emptyText, { color: "#52666A" }]}>
+                            No enrolled courses yet — courses you join from
+                            other creators will appear here.
+                          </Text>
+                        </View>
+                      )}
+                      <View
+                        style={
+                          useWebGrid
+                            ? [styles.courseGrid, { paddingHorizontal: 0 }]
+                            : { gap: 12, marginTop: 10 }
+                        }
+                        onLayout={
+                          useWebGrid
+                            ? (e) =>
+                                setGridWidth(
+                                  Math.max(0, e.nativeEvent.layout.width),
+                                )
+                            : undefined
+                        }
+                      >
+                        {enrolledCourses.map((course) => {
+                          const enrollment = getEnrollmentForCourse(course.id);
+                          const progress = enrollment?.progress ?? 0;
+                          const chapterCount = course.chapters?.length ?? 0;
+                          return (
+                            <Pressable
+                              key={course.id}
+                              onPress={() => handleCoursePress(course.id)}
+                              style={[
+                                styles.courseCardSurface,
+                                useWebGrid && styles.courseCardGrid,
+                                useWebGrid && gridCardWidth
+                                  ? { width: gridCardWidth }
+                                  : null,
+                              ]}
+                            >
+                              <View style={styles.courseCardContent}>
+                                <View style={styles.courseInfo}>
+                                  <View style={styles.courseTitleRow}>
+                                    <Text
+                                      style={[
+                                        styles.courseTitle,
+                                        { color: "#102024" },
+                                      ]}
+                                      numberOfLines={1}
+                                    >
+                                      {course.title}
+                                    </Text>
+                                    {course.creatorName && (
+                                      <Text
+                                        style={[
+                                          styles.metaText,
+                                          {
+                                            color: "#6B7E82",
+                                            fontWeight: "600",
+                                          },
+                                        ]}
+                                        numberOfLines={1}
+                                      >
+                                        by {course.creatorName}
+                                      </Text>
+                                    )}
+                                  </View>
+                                  <Text
+                                    style={[
+                                      styles.progressLabel,
+                                      { color: "#52666A" },
+                                    ]}
+                                  >
+                                    Progress: {Math.round(progress * 100)}%
+                                  </Text>
+                                  <ProgressBar
+                                    progress={progress}
+                                    trackColor="#E2ECEA"
+                                    filledColors={["#1CA39E", "#09363D"]}
+                                    style={styles.progressBar}
+                                  />
+                                  <View style={styles.courseMeta}>
+                                    <MaterialCommunityIcons
+                                      name={
+                                        course.difficulty === "Beginner"
+                                          ? "sprout"
+                                          : course.difficulty === "Intermediate"
+                                            ? "shield-star"
+                                            : "sword-cross"
+                                      }
+                                      size={14}
+                                      color={
+                                        course.difficulty === "Beginner"
+                                          ? "#0E7C7B"
+                                          : course.difficulty === "Intermediate"
+                                            ? "#D97706"
+                                            : "#DC2626"
+                                      }
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.metaText,
+                                        { color: "#52666A" },
+                                      ]}
+                                    >
+                                      {course.difficulty}
+                                    </Text>
+                                    <Text
+                                      style={[
+                                        styles.metaText,
+                                        { marginLeft: 12, color: "#52666A" },
+                                      ]}
+                                    >
+                                      {chapterCount} chapters
+                                    </Text>
+                                  </View>
+                                </View>
+                                <View style={styles.courseAction}>
+                                  <View
+                                    style={[
+                                      styles.courseIconCircle,
+                                      {
+                                        backgroundColor: "#EBF5F3",
+                                        borderColor: "#C5D7D4",
+                                      },
+                                    ]}
+                                  >
+                                    <MobileBadge3DIcon kind="play" size={24} />
+                                  </View>
+                                  <Text
+                                    style={[
+                                      styles.continueText,
+                                      { color: "#09363D" },
+                                    ]}
+                                  >
+                                    {enrollment?.isCompleted
+                                      ? "REVIEW"
+                                      : progress > 0
+                                        ? "RESUME"
+                                        : "START"}
+                                  </Text>
+                                </View>
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </>
+                  )}
+              </FolderCardRN>
+            </View>
 
             <View style={styles.questDashboardBottom}>
               <HackathonCarousel />
@@ -1696,7 +1707,9 @@ export default function QuestsScreen() {
                 inProgress={questStats.inProgress}
                 completed={questStats.completed}
               />
-              <SpecialChallengesCard />
+              <FolderCardRN dark title="Special Challenges" icon="challenges">
+                <SpecialChallengesCard />
+              </FolderCardRN>
             </View>
 
             <View style={{ height: tabBarInset }} />
@@ -1721,12 +1734,12 @@ export default function QuestsScreen() {
             <View
               style={[
                 styles.sheetCard,
-                { backgroundColor: theme.surface },
+                { backgroundColor: "#EEF2F1" },
                 showWebDialog && styles.sheetCardDialog,
               ]}
             >
               <Text
-                style={[styles.sheetTitle, { color: theme.text }]}
+                style={[styles.sheetTitle, { color: "#102024" }]}
                 numberOfLines={1}
               >
                 {menuCourse?.title}
@@ -1736,9 +1749,9 @@ export default function QuestsScreen() {
                 <Ionicons
                   name={menuCourse?.pinned ? "push" : "push-outline"}
                   size={18}
-                  color={menuCourse?.pinned ? "#F59E0B" : theme.textSecondary}
+                  color={menuCourse?.pinned ? "#D97706" : "#52666A"}
                 />
-                <Text style={[styles.sheetRowLabel, { color: theme.text }]}>
+                <Text style={[styles.sheetRowLabel, { color: "#102024" }]}>
                   {menuCourse?.pinned ? "Unpin" : "Pin to top"}
                 </Text>
               </Pressable>
@@ -1747,9 +1760,9 @@ export default function QuestsScreen() {
                 <Ionicons
                   name={menuCourse?.favorite ? "heart" : "heart-outline"}
                   size={18}
-                  color={menuCourse?.favorite ? "#FB7185" : theme.textSecondary}
+                  color={menuCourse?.favorite ? "#E11D48" : "#52666A"}
                 />
-                <Text style={[styles.sheetRowLabel, { color: theme.text }]}>
+                <Text style={[styles.sheetRowLabel, { color: "#102024" }]}>
                   {menuCourse?.favorite
                     ? "Remove from favourites"
                     : "Add to favourites"}
@@ -1757,12 +1770,12 @@ export default function QuestsScreen() {
               </Pressable>
 
               <View
-                style={[styles.sheetDivider, { backgroundColor: theme.border }]}
+                style={[styles.sheetDivider, { backgroundColor: "#C8D3D0" }]}
               />
 
               <Pressable style={styles.sheetRow} onPress={handleDeleteCourse}>
-                <Ionicons name="trash-outline" size={18} color="#EF4444" />
-                <Text style={[styles.sheetRowLabel, { color: "#EF4444" }]}>
+                <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                <Text style={[styles.sheetRowLabel, { color: "#DC2626" }]}>
                   Delete course
                 </Text>
               </Pressable>
@@ -1770,15 +1783,12 @@ export default function QuestsScreen() {
               <Pressable
                 style={[
                   styles.sheetCancelBtn,
-                  { backgroundColor: theme.surfaceAlt },
+                  { backgroundColor: "#DCE4E2" },
                 ]}
                 onPress={() => setMenuCourse(null)}
               >
                 <Text
-                  style={[
-                    styles.sheetCancelText,
-                    { color: theme.textSecondary },
-                  ]}
+                  style={[styles.sheetCancelText, { color: "#102024" }]}
                 >
                   Cancel
                 </Text>
@@ -1866,20 +1876,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginTop: 12,
   },
-  brandBlock: { flexDirection: "row", alignItems: "center" },
+  brandBlock: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerTitleText: {
+    color: "#102024",
+    fontSize: 20,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+  },
   brandLogo: { width: 100, height: 28 },
   userGroup: { flexDirection: "row", alignItems: "center" },
   gemPill: {
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
+    backgroundColor: "#EBF5F3",
+    borderWidth: 1,
+    borderColor: "#C7DDD9",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 14,
-    marginRight: 12,
   },
   coinIcon: { width: 18, height: 18 },
-  gemText: { color: "#354497", fontSize: 13, fontWeight: "700", marginLeft: 4 },
+  gemText: { color: "#09363D", fontSize: 13, fontWeight: "700", marginLeft: 4 },
   avatarStack: { position: "relative" },
   avatar: {
     width: 36,
@@ -2012,13 +2029,85 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     maxHeight: "85%",
   },
+  folderModalOuter: {
+    width: "100%",
+    maxHeight: "90%",
+  },
+  folderModalOuterDialog: {
+    maxWidth: DIALOG_WIDTHS.form,
+    maxHeight: "86%",
+  },
+  folderTabHeaderRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginBottom: -1,
+  },
+  folderTabShoulderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#EEF2F1",
+    paddingHorizontal: 16,
+    height: 36,
+    borderTopLeftRadius: 18,
+  },
+  folderTabChipText: {
+    color: "#102024",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  folderTabShoulderRight: {
+    flex: 1,
+    height: 24,
+    backgroundColor: "#09363D",
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 18,
+  },
+  folderModalContainer: {
+    backgroundColor: "#EEF2F1",
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderWidth: 1,
+    borderColor: "#D1DAD7",
+  },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
+    alignItems: "flex-start",
+    marginBottom: 14,
   },
-  modalTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "700" },
+  modalTitle: { color: "#102024", fontSize: 20, fontWeight: "800" },
+  modalSubtitle: {
+    color: "#52666A",
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  modalCloseCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#DCE4E2",
+    borderWidth: 1,
+    borderColor: "#BFCBC9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ctaInnerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  courseCardSurface: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#D1DAD7",
+  },
   inputBox: {
     borderRadius: 16,
     borderWidth: 1,

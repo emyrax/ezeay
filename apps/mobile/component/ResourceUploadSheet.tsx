@@ -3,6 +3,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Linking from "expo-linking";
 import React, { useCallback, useRef, useState } from "react";
 import {
@@ -19,9 +20,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { MobileBadge3DIcon } from "./ui3d/Mobile3DSvg";
 import { safeFont } from "../constants/themes";
 import { useAuth } from "../contexts/AuthContext";
-import { useThemeColors } from "../hooks/useTheme";
 import { api } from "../lib/api";
 import { uploadImage } from "../lib/cloudinary";
 import {
@@ -67,7 +69,6 @@ export default function ResourceUploadSheet({
   onSuccess,
   onStartSpace,
 }: ResourceUploadSheetProps) {
-  const theme = useThemeColors();
   const { getToken, profile } = useAuth();
   const isPro = profile?.isPro ?? false;
   const inputRef = useRef<TextInput>(null);
@@ -369,238 +370,279 @@ export default function ResourceUploadSheet({
         style={styles.overlay}
       >
         <Pressable style={styles.backdrop} onPress={handleClose} />
-        <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
-          <View style={[styles.handle, { backgroundColor: theme.border }]} />
-
-          <View style={styles.header}>
-            <View style={styles.headerCopy}>
-              <Text style={[styles.title, { color: theme.text }]}>Create post</Text>
-              <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-                Share a resource with your learning community
-              </Text>
+        <View style={styles.folderSheetOuter}>
+          <View style={styles.folderTabRow}>
+            <View style={styles.folderTabCap}>
+              <MobileBadge3DIcon kind="clipboardFolder" size={26} />
+              <Text style={styles.folderTabLabel}>Share Resource</Text>
             </View>
-            <Pressable
-              onPress={handleClose}
-              hitSlop={12}
-              style={styles.closeBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Close composer"
-            >
-              <Ionicons name="close" size={22} color={theme.textMuted} />
-            </Pressable>
+            <Svg width={22} height={36} viewBox="0 0 22 36">
+              <Path d="M0 0 C10 0 12 36 22 36 L0 36 Z" fill="#EEF2F1" />
+            </Svg>
+            <View style={styles.folderTabShoulder} />
           </View>
 
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.scroll}
-          >
-            <View style={styles.authorRow}>
-              <CommunityAvatar
-                uid={profile?.uid ?? "me"}
-                photoURL={profile?.photoURL}
-                size={46}
-              />
-              <View style={styles.authorCopy}>
-                <Text style={[styles.authorName, { color: theme.text }]}>
-                  {profile?.displayName || "Learner"}
+          <View style={styles.sheet}>
+            <View style={styles.header}>
+              <View style={styles.headerCopy}>
+                <Text style={[styles.title, { color: "#102024" }]}>
+                  Share a resource
                 </Text>
-                <Text style={[styles.authorMeta, { color: theme.textMuted }]}>
-                  Posting to Uinx · Everyone
+                <Text style={[styles.subtitle, { color: "#4E6468" }]}>
+                  Notes, PDFs, audio &amp; visuals help the whole camp level up.
                 </Text>
               </View>
-            </View>
-
-            <TextInput
-              ref={inputRef}
-              value={caption}
-              onChangeText={setCaption}
-              placeholder="Share something you're learning, a useful note, or a resource worth discussing..."
-              placeholderTextColor={theme.textMuted}
-              style={[styles.captionInput, { color: theme.text }]}
-              multiline
-              maxLength={800}
-              textAlignVertical="top"
-            />
-
-            {attachment ? (
-              <View
-                style={[
-                  styles.attachmentCard,
-                  { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
-                ]}
-              >
-                {attachmentIcon === "image" ? (
-                  <Image
-                    source={{ uri: attachment.uri }}
-                    style={styles.attachmentImage}
-                    contentFit="cover"
-                  />
-                ) : (
-                  <View
-                    style={[
-                      styles.attachmentIcon,
-                      { backgroundColor: theme.primary + "18" },
-                    ]}
-                  >
-                    <MaterialCommunityIcons
-                      name={
-                        attachmentIcon === "audio"
-                          ? "file-music"
-                          : attachmentIcon === "pdf"
-                            ? "file-pdf-box"
-                            : "file-document-outline"
-                      }
-                      size={28}
-                      color={theme.primary}
-                    />
-                  </View>
-                )}
-                <View style={styles.attachmentCopy}>
-                  <Text
-                    style={[styles.attachmentName, { color: theme.text }]}
-                    numberOfLines={1}
-                  >
-                    {attachment.name}
-                  </Text>
-                  <Text style={[styles.attachmentMeta, { color: theme.textMuted }]}>
-                    {formatFileSize(attachment.size)} ·{" "}
-                    {attachment.mimeType.split("/")[1] || "file"}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={clearAttachment}
-                  hitSlop={10}
-                  style={styles.removeBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel="Remove attachment"
-                >
-                  <Ionicons name="close-circle" size={22} color={theme.textMuted} />
-                </Pressable>
-              </View>
-            ) : null}
-
-            {noteOnly && !attachment ? (
-              <View
-                style={[
-                  styles.noteBadge,
-                  { backgroundColor: theme.primary + "14" },
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name="text-box-outline"
-                  size={15}
-                  color={theme.primary}
-                />
-                <Text style={[styles.noteBadgeText, { color: theme.primary }]}>
-                  Text note
-                </Text>
-              </View>
-            ) : null}
-
-            <View
-              style={[styles.xRow, { borderColor: theme.border }]}
-            >
-              <View style={[styles.xIcon, { backgroundColor: theme.surfaceAlt }]}>
-                <Text style={[styles.xGlyph, { color: theme.text }]}>𝕏</Text>
-              </View>
-              <View style={styles.xCopy}>
-                <Text style={[styles.xTitle, { color: theme.text }]}>
-                  Also share to X
-                </Text>
-                <Text style={[styles.xMeta, { color: theme.textMuted }]}>
-                  Opens a pre-filled post after publishing. You can edit it first.
-                </Text>
-              </View>
-              <Switch
-                value={shareToX}
-                onValueChange={(value) => {
-                  buzz();
-                  setShareToX(value);
-                }}
-                trackColor={{
-                  false: theme.border,
-                  true: theme.primary + "80",
-                }}
-                thumbColor={shareToX ? theme.primary : theme.textMuted}
-              />
-            </View>
-
-            <View style={[styles.toolbar, { borderColor: theme.border }]}>
-              <ToolAction
-                icon="image-outline"
-                label="Photo"
-                color={theme.text}
-                iconColor="#4ADE80"
-                onPress={pickImage}
-              />
-              <ToolAction
-                icon="document-text-outline"
-                label="Document"
-                color={theme.text}
-                iconColor="#60A5FA"
-                onPress={() => pickDocument("document")}
-              />
-              <ToolAction
-                icon={isPro ? "musical-notes-outline" : "lock-closed-outline"}
-                label="Audio"
-                color={isPro ? theme.text : theme.textMuted}
-                iconColor={isPro ? "#F59E0B" : theme.textMuted}
-                onPress={() => pickDocument("audio")}
-              />
-              <ToolAction
-                icon="create-outline"
-                label="Note"
-                color={noteOnly ? theme.primary : theme.text}
-                iconColor={noteOnly ? theme.primary : "#A78BFA"}
-                onPress={startNote}
-              />
-              <ToolAction
-                icon="radio-outline"
-                label="Space"
-                color={theme.text}
-                iconColor="#FB7185"
-                onPress={() => {
-                  buzz();
-                  if (onStartSpace) {
-                    onStartSpace();
-                    return;
-                  }
-                  eventBus.emit("toast:info", {
-                    title: "Live Spaces",
-                    message: "Audio Spaces are available in the dev build.",
-                  });
-                }}
-              />
-            </View>
-
-            <View style={styles.footer}>
-              <Text style={[styles.footerHint, { color: theme.textMuted }]}>
-                {caption.length > 0 ? `${caption.length}/800` : "Publishing adds +20 XP"}
-              </Text>
               <Pressable
-                onPress={handlePublish}
-                disabled={!canPublish}
-                style={[
-                  styles.publishBtn,
-                  {
-                    backgroundColor: theme.primary,
-                    opacity: canPublish ? 1 : 0.45,
-                  },
-                ]}
+                onPress={handleClose}
+                hitSlop={12}
+                style={styles.closeBtnCircle}
                 accessibilityRole="button"
-                accessibilityLabel="Publish post"
-                accessibilityState={{ disabled: !canPublish }}
+                accessibilityLabel="Close composer"
               >
-                {publishing ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : null}
-                <Text style={styles.publishText}>
-                  {publishing ? "Publishing..." : "Post"}
-                </Text>
+                <MobileBadge3DIcon kind="close" size={16} />
               </Pressable>
             </View>
-          </ScrollView>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.scroll}
+            >
+              <View style={styles.authorRow}>
+                <CommunityAvatar
+                  uid={profile?.uid ?? "me"}
+                  photoURL={profile?.photoURL}
+                  size={44}
+                />
+                <View style={styles.authorCopy}>
+                  <Text style={[styles.authorName, { color: "#102024" }]}>
+                    {profile?.displayName || "Learner"}
+                  </Text>
+                  <Text style={[styles.authorMeta, { color: "#52666A" }]}>
+                    Posting to Uinx · Everyone
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.captionWell}>
+                <TextInput
+                  ref={inputRef}
+                  value={caption}
+                  onChangeText={setCaption}
+                  placeholder="Share something you're learning, a useful note, or a resource worth discussing..."
+                  placeholderTextColor="#5C6F73"
+                  style={[styles.captionInput, { color: "#102024" }]}
+                  multiline
+                  maxLength={800}
+                  textAlignVertical="top"
+                />
+              </View>
+
+              {attachment ? (
+                <View
+                  style={[
+                    styles.attachmentCard,
+                    { backgroundColor: "#FFFFFF", borderColor: "#BFCBC9" },
+                  ]}
+                >
+                  {attachmentIcon === "image" ? (
+                    <Image
+                      source={{ uri: attachment.uri }}
+                      style={styles.attachmentImage}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.attachmentIcon,
+                        { backgroundColor: "#EBF5F3" },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={
+                          attachmentIcon === "audio"
+                            ? "file-music"
+                            : attachmentIcon === "pdf"
+                              ? "file-pdf-box"
+                              : "file-document-outline"
+                        }
+                        size={28}
+                        color="#09363D"
+                      />
+                    </View>
+                  )}
+                  <View style={styles.attachmentCopy}>
+                    <Text
+                      style={[styles.attachmentName, { color: "#102024" }]}
+                      numberOfLines={1}
+                    >
+                      {attachment.name}
+                    </Text>
+                    <Text style={[styles.attachmentMeta, { color: "#52666A" }]}>
+                      {formatFileSize(attachment.size)} ·{" "}
+                      {attachment.mimeType.split("/")[1] || "file"}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={clearAttachment}
+                    hitSlop={10}
+                    style={styles.removeBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove attachment"
+                  >
+                    <Ionicons name="close-circle" size={22} color="#52666A" />
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => pickDocument("document")}
+                  style={styles.dropzoneWell}
+                >
+                  <MobileBadge3DIcon kind="cloudUpload" size={34} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.dropzoneTitle}>
+                      Attach files (PDF, PNG, JPG, Audio)
+                    </Text>
+                    <Text style={styles.dropzoneMeta}>
+                      Tap to browse or use the quick tools below
+                    </Text>
+                  </View>
+                  <View style={styles.browsePill}>
+                    <Text style={styles.browsePillText}>Browse</Text>
+                  </View>
+                </Pressable>
+              )}
+
+              {noteOnly && !attachment ? (
+                <View
+                  style={[
+                    styles.noteBadge,
+                    { backgroundColor: "#E6F4F1", borderWidth: 1, borderColor: "#B7DFD8" },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name="text-box-outline"
+                    size={15}
+                    color="#09363D"
+                  />
+                  <Text style={[styles.noteBadgeText, { color: "#09363D" }]}>
+                    Text note
+                  </Text>
+                </View>
+              ) : null}
+
+              <View style={[styles.xRow, { borderColor: "#C4D0CE" }]}>
+                <View style={[styles.xIcon, { backgroundColor: "#DCE4E2" }]}>
+                  <Text style={[styles.xGlyph, { color: "#102024" }]}>𝕏</Text>
+                </View>
+                <View style={styles.xCopy}>
+                  <Text style={[styles.xTitle, { color: "#102024" }]}>
+                    Also share to X
+                  </Text>
+                  <Text style={[styles.xMeta, { color: "#52666A" }]}>
+                    Opens a pre-filled post after publishing. You can edit it first.
+                  </Text>
+                </View>
+                <Switch
+                  value={shareToX}
+                  onValueChange={(value) => {
+                    buzz();
+                    setShareToX(value);
+                  }}
+                  trackColor={{
+                    false: "#BFCBC9",
+                    true: "#1CA39E",
+                  }}
+                  thumbColor={shareToX ? "#09363D" : "#FFFFFF"}
+                />
+              </View>
+
+              <View style={[styles.toolbar, { borderColor: "#C4D0CE" }]}>
+                <ToolAction
+                  icon="image-outline"
+                  label="Photo"
+                  color="#102024"
+                  iconColor="#0E7C7B"
+                  onPress={pickImage}
+                />
+                <ToolAction
+                  icon="document-text-outline"
+                  label="Document"
+                  color="#102024"
+                  iconColor="#156E74"
+                  onPress={() => pickDocument("document")}
+                />
+                <ToolAction
+                  icon={isPro ? "musical-notes-outline" : "lock-closed-outline"}
+                  label="Audio"
+                  color={isPro ? "#102024" : "#6B7E82"}
+                  iconColor={isPro ? "#D97706" : "#6B7E82"}
+                  onPress={() => pickDocument("audio")}
+                />
+                <ToolAction
+                  icon="create-outline"
+                  label="Note"
+                  color={noteOnly ? "#09363D" : "#102024"}
+                  iconColor={noteOnly ? "#09363D" : "#4F46E5"}
+                  onPress={startNote}
+                />
+                <ToolAction
+                  icon="radio-outline"
+                  label="Space"
+                  color="#102024"
+                  iconColor="#E11D48"
+                  onPress={() => {
+                    buzz();
+                    if (onStartSpace) {
+                      onStartSpace();
+                      return;
+                    }
+                    eventBus.emit("toast:info", {
+                      title: "Live Spaces",
+                      message: "Audio Spaces are available in the dev build.",
+                    });
+                  }}
+                />
+              </View>
+
+              <View style={styles.footer}>
+                <Text style={[styles.footerHint, { color: "#52666A" }]}>
+                  {caption.length > 0 ? `${caption.length}/800` : "Publishing adds +20 XP"}
+                </Text>
+                <View style={styles.footerActions}>
+                  <Pressable onPress={handleClose} style={styles.cancelBtn}>
+                    <Text style={styles.cancelBtnText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handlePublish}
+                    disabled={!canPublish}
+                    accessibilityRole="button"
+                    accessibilityLabel="Publish post"
+                    accessibilityState={{ disabled: !canPublish }}
+                  >
+                    <LinearGradient
+                      colors={["#1E636B", "#093238"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 0, y: 1 }}
+                      style={[
+                        styles.publishBtn,
+                        { opacity: canPublish ? 1 : 0.48 },
+                      ]}
+                    >
+                      {publishing ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <MobileBadge3DIcon kind="rocket" size={16} />
+                      )}
+                      <Text style={styles.publishText}>
+                        {publishing ? "Sharing..." : "Share resource"}
+                      </Text>
+                    </LinearGradient>
+                  </Pressable>
+                </View>
+              </View>
+            </ScrollView>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -646,25 +688,52 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.68)",
+    backgroundColor: "rgba(10, 34, 38, 0.48)",
+  },
+  folderSheetOuter: {
+    width: "100%",
+    maxWidth: 660,
+    maxHeight: "92%",
+    alignSelf: "center",
+  },
+  folderTabRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginBottom: -1,
+  },
+  folderTabCap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#EEF2F1",
+    paddingHorizontal: 16,
+    height: 36,
+    borderTopLeftRadius: 18,
+  },
+  folderTabLabel: {
+    fontFamily: safeFont,
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#102024",
+  },
+  folderTabShoulder: {
+    flex: 1,
+    height: 24,
+    backgroundColor: "#09363D",
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 18,
   },
   sheet: {
     width: "100%",
-    maxWidth: 680,
-    maxHeight: "92%",
-    alignSelf: "center",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: 10,
+    backgroundColor: "#EEF2F1",
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderTopRightRadius: 24,
+    paddingTop: 18,
     paddingHorizontal: 20,
     paddingBottom: Platform.OS === "ios" ? 30 : 18,
-  },
-  handle: {
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: 14,
+    borderTopWidth: 1,
+    borderColor: "#D1DAD7",
   },
   header: {
     flexDirection: "row",
@@ -688,11 +757,64 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  closeBtn: {
-    padding: 4,
+  closeBtnCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#DCE4E2",
+    borderWidth: 1,
+    borderColor: "#BFCBC9",
+    alignItems: "center",
+    justifyContent: "center",
   },
   scroll: {
     paddingBottom: 10,
+  },
+  captionWell: {
+    backgroundColor: "#DCE4E2",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#C4D0CE",
+    paddingHorizontal: 12,
+    marginTop: 12,
+  },
+  dropzoneWell: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#E5ECEA",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#A8B9B6",
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 12,
+  },
+  dropzoneTitle: {
+    fontFamily: safeFont,
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#102024",
+  },
+  dropzoneMeta: {
+    fontFamily: safeFont,
+    fontSize: 11,
+    color: "#52666A",
+    marginTop: 2,
+  },
+  browsePill: {
+    backgroundColor: "#EEF2F1",
+    borderWidth: 1,
+    borderColor: "#7E918E",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  browsePillText: {
+    fontFamily: safeFont,
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#102024",
   },
   authorRow: {
     flexDirection: "row",
@@ -844,6 +966,27 @@ const styles = StyleSheet.create({
     fontFamily: safeFont,
     fontSize: 11,
   },
+  footerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  cancelBtn: {
+    backgroundColor: "#EEF2F1",
+    borderWidth: 1,
+    borderColor: "#7E918E",
+    borderRadius: 22,
+    minHeight: 42,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelBtnText: {
+    color: "#102024",
+    fontFamily: safeFont,
+    fontSize: 13,
+    fontWeight: "700",
+  },
   publishBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -851,7 +994,7 @@ const styles = StyleSheet.create({
     gap: 7,
     minWidth: 92,
     minHeight: 44,
-    paddingHorizontal: 22,
+    paddingHorizontal: 18,
     borderRadius: 22,
   },
   publishText: {

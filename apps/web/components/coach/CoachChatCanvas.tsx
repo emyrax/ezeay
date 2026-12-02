@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import {
   COACH_TOPICS,
@@ -16,6 +17,7 @@ import {
 } from "../../lib/coach/workspaceMetrics";
 import type { AgentMemoryRecord } from "../../types/agent";
 import type { TutorMessage } from "../../types/tutor";
+import { VoicePromptRecorder } from "../app/VoicePromptRecorder";
 import MarkdownRenderer from "../tutor/MarkdownRenderer";
 import Avatar from "../explore/Avatar";
 import {
@@ -24,38 +26,6 @@ import {
   CoachMascot3D,
   CoachNav3DIcon,
 } from "./Coach3DVisuals";
-
-interface SpeechRecognitionResultLike {
-  isFinal: boolean;
-  0: { transcript: string };
-}
-
-interface SpeechRecognitionEventLike {
-  resultIndex: number;
-  results: ArrayLike<SpeechRecognitionResultLike>;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => SpeechRecognitionLike;
-  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-};
-
-function getRecognitionConstructor() {
-  if (typeof window === "undefined") return null;
-  const w = window as SpeechWindow;
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
 
 const MODE_LABELS: Record<CoachWorkspaceMode, string> = {
   default: "AI Chat",
@@ -128,6 +98,8 @@ interface CoachChatCanvasProps {
   onOpenMobileDrawer: () => void;
   onOpenMobileHistory: () => void;
   onToggleDesktopHistory: () => void;
+  desktopToolsOpen?: boolean;
+  onToggleDesktopTools?: () => void;
   focusInputSignal: number;
 }
 
@@ -159,26 +131,21 @@ export default function CoachChatCanvas({
   onOpenMobileDrawer,
   onOpenMobileHistory,
   onToggleDesktopHistory,
+  desktopToolsOpen = false,
+  onToggleDesktopTools,
   focusInputSignal,
 }: CoachChatCanvasProps) {
   const router = useRouter();
+  const { getToken } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const baseTextRef = useRef("");
 
-  const [listening, setListening] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(true);
   const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [morePillsOpen, setMorePillsOpen] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    setSpeechSupported(Boolean(getRecognitionConstructor()));
-    return () => recognitionRef.current?.stop();
-  }, []);
 
   useEffect(() => {
     const node = textareaRef.current;
@@ -198,49 +165,6 @@ export default function CoachChatCanvas({
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [isChat, messages, steps, sending]);
-
-  const toggleListening = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      return;
-    }
-    const Recognition = getRecognitionConstructor();
-    if (!Recognition) return;
-
-    const recognition = new Recognition();
-    recognition.lang =
-      typeof navigator !== "undefined" ? navigator.language : "en-US";
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    baseTextRef.current = draft ? `${draft.trim()} ` : "";
-
-    recognition.onresult = (event) => {
-      let finalText = "";
-      let interimText = "";
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const res = event.results[i];
-        const txt = res[0]?.transcript ?? "";
-        if (res.isFinal) finalText += txt;
-        else interimText += txt;
-      }
-      if (finalText) {
-        baseTextRef.current = `${baseTextRef.current}${finalText} `.replace(/\s+/g, " ");
-      }
-      onDraftChange(`${baseTextRef.current}${interimText}`.trimStart());
-    };
-    recognition.onend = () => {
-      recognitionRef.current = null;
-      setListening(false);
-    };
-    recognition.onerror = () => {
-      recognitionRef.current = null;
-      setListening(false);
-    };
-
-    recognitionRef.current = recognition;
-    setListening(true);
-    recognition.start();
-  };
 
   const handleShareChat = async () => {
     if (typeof window === "undefined") return;
@@ -392,6 +316,22 @@ export default function CoachChatCanvas({
           }}
         />
 
+        {voiceOpen ? (
+          <div style={{ marginTop: 6 }}>
+            <VoicePromptRecorder
+              variant="docked"
+              mode="quest_prompt"
+              existingText={draft}
+              disabled={sending}
+              getToken={getToken}
+              onApplyText={(next) => {
+                onDraftChange(next);
+                window.setTimeout(() => textareaRef.current?.focus(), 40);
+              }}
+            />
+          </div>
+        ) : null}
+
         <div
           style={{
             display: "flex",
@@ -484,27 +424,20 @@ export default function CoachChatCanvas({
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
               type="button"
-              disabled={!speechSupported}
-              onClick={toggleListening}
-              aria-label={listening ? "Stop listening" : "Voice input"}
-              title={
-                speechSupported
-                  ? listening
-                    ? "Stop voice dictation"
-                    : "Speak prompt"
-                  : "Voice input not supported in this browser"
-              }
+              onClick={() => setVoiceOpen((prev) => !prev)}
+              aria-label={voiceOpen ? "Hide voice recorder" : "Show voice recorder"}
+              aria-expanded={voiceOpen}
+              title={voiceOpen ? "Hide voice recorder" : "Speak prompt"}
               style={{
                 border: "none",
-                background: listening ? "#E6FAF7" : "transparent",
+                background: voiceOpen ? "#E6FAF7" : "transparent",
                 borderRadius: 9999,
                 padding: 4,
-                cursor: speechSupported ? "pointer" : "not-allowed",
-                opacity: speechSupported ? 1 : 0.45,
+                cursor: "pointer",
                 display: "flex",
               }}
             >
-              <CoachAction3DIcon kind="mic" size={20} active={listening} />
+              <CoachAction3DIcon kind="mic" size={20} active={voiceOpen} />
             </button>
 
             {sending ? (
@@ -678,6 +611,52 @@ export default function CoachChatCanvas({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
+          {onToggleDesktopTools ? (
+            <button
+              type="button"
+              className="coach-desktop-only"
+              onClick={onToggleDesktopTools}
+              aria-label={desktopToolsOpen ? "Hide Coach tools drawer" : "Show Coach tools drawer"}
+              aria-expanded={desktopToolsOpen}
+              title="Coach Tools & Documents (⌘K)"
+              style={{
+                height: 34,
+                padding: "0 10px",
+                borderRadius: 10,
+                border: desktopToolsOpen
+                  ? "1px solid #169C8E"
+                  : "1px solid #DCE4E2",
+                background: desktopToolsOpen ? "#082A30" : "#F4F8F7",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 12,
+                fontWeight: 600,
+                color: desktopToolsOpen ? "#FFFFFF" : "#102024",
+                cursor: "pointer",
+              }}
+            >
+              <CoachNav3DIcon
+                variant="grid-toggle"
+                active={desktopToolsOpen}
+                size={16}
+              />
+              <span>Tools</span>
+              <span
+                style={{
+                  padding: "1px 5px",
+                  borderRadius: 5,
+                  background: desktopToolsOpen
+                    ? "rgba(255,255,255,0.14)"
+                    : "#E2EAE8",
+                  fontSize: 10,
+                  fontWeight: 700,
+                }}
+              >
+                ⌘K
+              </span>
+            </button>
+          ) : null}
+
           <button
             type="button"
             className="coach-history-toggle-btn"

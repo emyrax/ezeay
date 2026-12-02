@@ -16,22 +16,22 @@ export default function AmbientBackground() {
       <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
         <Defs>
           <SvgLinearGradient id="coachBase" x1="0" y1="0" x2="0.9" y2="1">
-            <Stop offset="0" stopColor="#EAF7FC" />
-            <Stop offset="0.42" stopColor="#F9F8F3" />
-            <Stop offset="0.76" stopColor="#FDF1DC" />
-            <Stop offset="1" stopColor="#E6F4EA" />
+            <Stop offset="0" stopColor="#EFFAF8" />
+            <Stop offset="0.45" stopColor="#FFFFFF" />
+            <Stop offset="0.82" stopColor="#E9F6FA" />
+            <Stop offset="1" stopColor="#E5F4F1" />
           </SvgLinearGradient>
           <RadialGradient id="coachCool" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#E4F3FA" stopOpacity="0.95" />
-            <Stop offset="1" stopColor="#E4F3FA" stopOpacity="0" />
+            <Stop offset="0" stopColor="#1CA39E" stopOpacity="0.16" />
+            <Stop offset="1" stopColor="#1CA39E" stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="coachPeach" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#FDF1DC" stopOpacity="0.9" />
-            <Stop offset="1" stopColor="#FDF1DC" stopOpacity="0" />
+            <Stop offset="0" stopColor="#4BE1C8" stopOpacity="0.14" />
+            <Stop offset="1" stopColor="#4BE1C8" stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="coachMint" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#E6F4EA" stopOpacity="0.95" />
-            <Stop offset="1" stopColor="#E6F4EA" stopOpacity="0" />
+            <Stop offset="0" stopColor="#38BDF8" stopOpacity="0.12" />
+            <Stop offset="1" stopColor="#38BDF8" stopOpacity="0" />
           </RadialGradient>
         </Defs>
 

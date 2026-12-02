@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import CampSidebar, { type CampNavEntry } from "./CampSidebar";
 import CampHeader from "./CampHeader";
 import CampAnalyticsCard from "./CampAnalyticsCard";
 import CampCompletionCard from "./CampCompletionCard";
@@ -11,6 +10,8 @@ import CampScheduleCard from "./CampScheduleCard";
 import CheckInDialog from "./CheckInDialog";
 import NavIcon from "../app/NavIcon";
 import { CampSearchIcon3D } from "./CampIcons3D";
+import { useRegisterSidebarSubNav } from "./SidebarSubNavContext";
+import { CampSubNavPanel } from "./SidebarSubNavPanels";
 import type { ApiUserProfile } from "../../lib/api";
 import type { DayActivity } from "../../data/stats";
 import type { Course } from "../../types/course";
@@ -51,12 +52,24 @@ export default function CampDesktopDashboard({
   getToken,
 }: CampDesktopDashboardProps) {
   const router = useRouter();
-  const [activeNav, setActiveNav] = useState("dashboard");
-  const [headerTitle, setHeaderTitle] = useState("Profile");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
+
+  useRegisterSidebarSubNav(
+    () => (
+      <CampSubNavPanel
+        onOpenSearch={() => {
+          setSearchQuery("");
+          setSearchOpen(true);
+        }}
+        onOpenCheckIn={() => setCheckInOpen(true)}
+        onNavigate={(href) => router.push(href)}
+      />
+    ),
+    [router],
+    { variant: "dark" },
+  );
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -91,23 +104,11 @@ export default function CampDesktopDashboard({
     return [...courseMatches, ...routeMatches].slice(0, 8);
   }, [courses, searchQuery]);
 
-  const handleSelectNav = (entry: CampNavEntry) => {
-    setActiveNav(entry.id);
-    if (entry.sectionTitle) setHeaderTitle(entry.sectionTitle);
-  };
-
   return (
     <div className="camp-workspace-shell">
-      <CampSidebar
-        activeItem={activeNav}
-        onSelectItem={handleSelectNav}
-        onOpenNotifications={() => setNotificationsOpen(true)}
-        unreadNotifications={canCheckInToday ? 1 : 0}
-      />
-
       <main className="camp-main-area">
         <CampHeader
-          title={headerTitle}
+          title="Camp"
           profile={profile}
           onOpenSearch={() => {
             setSearchQuery("");
@@ -275,129 +276,6 @@ export default function CampDesktopDashboard({
                   </button>
                 ))
               )}
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {notificationsOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Camp notifications"
-          onClick={() => setNotificationsOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 100,
-            background: "rgba(6, 45, 48, 0.45)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: 400,
-              borderRadius: 22,
-              background: "#FFFFFF",
-              padding: 20,
-              boxShadow: "0 24px 60px rgba(6, 45, 48, 0.25)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: 14,
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "#111827" }}>
-                Notifications
-              </h3>
-              <button
-                type="button"
-                aria-label="Close notifications"
-                onClick={() => setNotificationsOpen(false)}
-                style={{
-                  border: "none",
-                  background: "#F3F4F6",
-                  width: 30,
-                  height: 30,
-                  borderRadius: 10,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <NavIcon name="close" size={14} color="#374151" />
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div
-                style={{
-                  padding: 12,
-                  borderRadius: 14,
-                  background: "#F1F5F4",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#111827" }}>
-                    {canCheckInToday ? "Daily check-in ready" : "Checked in today"}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 2 }}>
-                    Current streak: {currentStreak} {currentStreak === 1 ? "day" : "days"}
-                  </div>
-                </div>
-                {canCheckInToday ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotificationsOpen(false);
-                      setCheckInOpen(true);
-                    }}
-                    style={{
-                      border: "none",
-                      borderRadius: 9999,
-                      padding: "7px 12px",
-                      background: "#062D30",
-                      color: "#FFFFFF",
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Check in
-                  </button>
-                ) : null}
-              </div>
-
-              <div
-                style={{
-                  padding: 12,
-                  borderRadius: 14,
-                  background: "#F8FAF9",
-                  border: "1px solid #E5E7EB",
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#111827" }}>
-                  XP & Rewards
-                </div>
-                <div style={{ fontSize: 11.5, color: "#6B7280", marginTop: 2 }}>
-                  Level {profile.gamingLevel} · {profile.xp.toLocaleString()} XP · {profile.coins} coins
-                </div>
-              </div>
             </div>
           </div>
         </div>

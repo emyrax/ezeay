@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, type CSSProperties } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useViewport, contentWidth, columnsFor } from "../../lib/useViewport";
 import {
   ACCENTS,
@@ -25,9 +26,16 @@ function scrollToSection(id: string) {
 
 export default function LandingPage() {
   const router = useRouter();
+  const { isLoaded, isSignedIn } = useAuth();
   const { width, isWide, isCompact } = useViewport();
   const glowScale = Math.max(0.42, Math.min(1, width / 1180));
   const [hovered, setHovered] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      router.replace("/app");
+    }
+  }, [isLoaded, isSignedIn, router]);
 
   const start = () => router.push("/signup");
   const signIn = () => router.push("/login");

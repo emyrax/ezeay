@@ -163,11 +163,12 @@ export function CampSidebarIcon3D({
 }) {
   const uid = useSvgUid();
   const whiteGrad = `${uid}-wg`;
+  const slateGrad = `${uid}-sg`;
   const tealGrad = `${uid}-tg`;
   const goldGrad = `${uid}-gg`;
+  const coralGrad = `${uid}-cg`;
   const shadowId = `${uid}-sh`;
-  const strokeMain = active ? "#FFFFFF" : "#B8D0D2";
-  const fillSoft = active ? "rgba(255,255,255,0.22)" : "rgba(184,208,210,0.14)";
+  const bodyGrad = active ? `url(#${whiteGrad})` : `url(#${slateGrad})`;
 
   return (
     <svg
@@ -179,190 +180,190 @@ export function CampSidebarIcon3D({
       style={{
         flexShrink: 0,
         filter: active
-          ? "drop-shadow(0 2px 5px rgba(53, 181, 162, 0.45))"
-          : "drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35))",
+          ? "drop-shadow(0 3px 6px rgba(53, 181, 162, 0.5))"
+          : "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.42))",
       }}
     >
       <defs>
-        <linearGradient id={whiteGrad} x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+        <linearGradient id={whiteGrad} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#B8D0D2" />
+          <stop offset="0.6" stopColor="#E6F2F0" />
+          <stop offset="1" stopColor="#9AB7B4" />
         </linearGradient>
-        <radialGradient id={tealGrad} cx="35%" cy="30%" r="70%">
-          <stop offset="0" stopColor="#99F6E4" />
-          <stop offset="0.55" stopColor="#35B5A2" />
-          <stop offset="1" stopColor="#115D63" />
+        <linearGradient id={slateGrad} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ECF4F3" />
+          <stop offset="0.65" stopColor="#B8D0CE" />
+          <stop offset="1" stopColor="#7C9D9B" />
+        </linearGradient>
+        <radialGradient id={tealGrad} cx="35%" cy="30%" r="72%">
+          <stop offset="0" stopColor="#A7F3D0" />
+          <stop offset="0.5" stopColor="#35B5A2" />
+          <stop offset="1" stopColor="#0D575C" />
         </radialGradient>
-        <linearGradient id={goldGrad} x1="12" y1="10" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FDE68A" />
-          <stop offset="0.6" stopColor="#35B5A2" />
-          <stop offset="1" stopColor="#0E7490" />
+        <linearGradient id={goldGrad} x1="8" y1="4" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FEF08A" />
+          <stop offset="0.55" stopColor="#F59E0B" />
+          <stop offset="1" stopColor="#B45309" />
         </linearGradient>
-        <filter id={shadowId} x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="1" stdDeviation="0.8" floodColor="#021416" floodOpacity="0.45" />
+        <radialGradient id={coralGrad} cx="35%" cy="30%" r="72%">
+          <stop offset="0" stopColor="#FDA4AF" />
+          <stop offset="0.55" stopColor="#F43F5E" />
+          <stop offset="1" stopColor="#9F1239" />
+        </radialGradient>
+        <filter id={shadowId} x="-22%" y="-22%" width="144%" height="144%">
+          <feDropShadow dx="0" dy="1.4" stdDeviation="1" floodColor="#021416" floodOpacity="0.5" />
         </filter>
       </defs>
 
       {name === "dashboard" ? (
         <g filter={`url(#${shadowId})`}>
           <rect x="3.5" y="3.5" width="7.3" height="7.3" rx="2.3" fill={`url(#${whiteGrad})`} />
-          <rect x="4.5" y="4.3" width="4.4" height="1.5" rx="0.75" fill="#FFFFFF" opacity="0.7" />
-          <rect x="13.2" y="3.5" width="7.3" height="7.3" rx="2.3" fill={`url(#${whiteGrad})`} />
-          <rect x="14.2" y="4.3" width="4.4" height="1.5" rx="0.75" fill="#FFFFFF" opacity="0.7" />
-          <rect x="3.5" y="13.2" width="7.3" height="7.3" rx="2.3" fill={`url(#${whiteGrad})`} />
-          <rect x="4.5" y="14" width="4.4" height="1.5" rx="0.75" fill="#FFFFFF" opacity="0.7" />
-          <rect
-            x="13.2"
-            y="13.2"
-            width="7.3"
-            height="7.3"
-            rx="2.3"
-            fill={active ? `url(#${tealGrad})` : `url(#${whiteGrad})`}
-          />
-          <circle cx="15.5" cy="15.5" r="1.1" fill="#FFFFFF" opacity="0.75" />
+          <rect x="4.5" y="4.3" width="4.4" height="1.4" rx="0.7" fill="#FFFFFF" opacity="0.8" />
+          <rect x="13.2" y="3.5" width="7.3" height="7.3" rx="2.3" fill={bodyGrad} />
+          <rect x="14.2" y="4.3" width="4.4" height="1.4" rx="0.7" fill="#FFFFFF" opacity="0.7" />
+          <rect x="3.5" y="13.2" width="7.3" height="7.3" rx="2.3" fill={bodyGrad} />
+          <rect x="4.5" y="14" width="4.4" height="1.4" rx="0.7" fill="#FFFFFF" opacity="0.7" />
+          <rect x="13.2" y="13.2" width="7.3" height="7.3" rx="2.3" fill={`url(#${tealGrad})`} />
+          <circle cx="15.5" cy="15.5" r="1.1" fill="#FFFFFF" opacity="0.85" />
         </g>
       ) : null}
 
       {name === "courses" ? (
         <g filter={`url(#${shadowId})`}>
+          {/* Extruded book cover base */}
+          <rect x="3" y="6.6" width="18" height="13.6" rx="2.8" fill="#0B4348" />
+          {/* Left sculpted page */}
           <path
-            d="M3.5 7.5c0-1 .8-1.8 1.8-1.8h4.9c1 0 1.8.8 1.8 1.8v11.6c-.8-.7-1.8-1-2.9-1H5.3c-1 0-1.8-.8-1.8-1.8V7.5Z"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.45"
-            strokeLinejoin="round"
+            d="M3.6 6.4c0-1.1.9-2 2-2h4.7c.9 0 1.7.7 1.7 1.6v12.2c-.9-.6-2-.9-3.1-.9H5.6c-1.1 0-2-.9-2-2V6.4Z"
+            fill={bodyGrad}
           />
+          {/* Right sculpted page */}
           <path
-            d="M20.5 7.5c0-1-.8-1.8-1.8-1.8h-4.9c-1 0-1.8.8-1.8 1.8v11.6c.8-.7 1.8-1 2.9-1h3.8c1 0 1.8-.8 1.8-1.8V7.5Z"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.45"
-            strokeLinejoin="round"
+            d="M20.4 6.4c0-1.1-.9-2-2-2h-4.7c-.9 0-1.7.7-1.7 1.6v12.2c.9-.6 2-.9 3.1-.9h3.3c1.1 0 2-.9 2-2V6.4Z"
+            fill={`url(#${whiteGrad})`}
           />
-          <path d="M6.2 9.4h3.1M6.2 12.2h3.1M14.7 9.4h3.1M14.7 12.2h3.1" stroke={strokeMain} strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />
-          <circle cx="12" cy="4.4" r="2.2" fill={`url(#${tealGrad})`} stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="0.7" />
+          {/* Spine & lines */}
+          <path d="M12 6v12.2" stroke="#0B4348" strokeWidth="1.2" opacity="0.75" />
+          <path d="M5.7 8.4h3.9M5.7 11.4h3.5M14.4 8.4h3.9M14.8 11.4h3.5" stroke="#08363B" strokeWidth="1.3" strokeLinecap="round" opacity="0.6" />
+          {/* Floating 3D bookmark / jewel */}
+          <circle cx="12" cy="4.2" r="2.5" fill={`url(#${tealGrad})`} stroke="#FFFFFF" strokeWidth="0.75" />
+          <circle cx="11.3" cy="3.5" r="0.75" fill="#FFFFFF" opacity="0.85" />
         </g>
       ) : null}
 
       {name === "challenges" ? (
         <g filter={`url(#${shadowId})`}>
-          <circle cx="11.5" cy="12.5" r="8.2" fill={fillSoft} stroke={strokeMain} strokeWidth="1.4" />
-          <circle cx="11.5" cy="12.5" r="5" stroke={strokeMain} strokeWidth="1.35" opacity="0.9" />
-          <circle cx="11.5" cy="12.5" r="2.1" fill={`url(#${tealGrad})`} />
-          <path d="M12.3 11.7 19.2 4.8" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" />
-          <path d="M16.8 4.4h2.8v2.8l-1.5 1.1-2.4-2.4 1.1-1.5Z" fill={`url(#${tealGrad})`} />
+          {/* 3D target disc rim */}
+          <circle cx="11.5" cy="12.8" r="8.6" fill="#0A3B40" />
+          <circle cx="11.5" cy="12.2" r="8.4" fill={bodyGrad} />
+          <circle cx="11.5" cy="12.2" r="5.6" fill="#083238" />
+          <circle cx="11.5" cy="12.2" r="3.4" fill={`url(#${tealGrad})`} />
+          <circle cx="11.5" cy="12.2" r="1.4" fill={`url(#${coralGrad})`} />
+          {/* 3D dart shaft & fins */}
+          <path d="M12.2 11.5 19.6 4.1" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M16.5 3.6h3.6v3.6l-1.9 1.3-3-3 1.3-1.9Z" fill={`url(#${goldGrad})`} stroke="#FFFFFF" strokeWidth="0.65" strokeLinejoin="round" />
+          <circle cx="8" cy="8" r="1.1" fill="#FFFFFF" opacity="0.55" />
         </g>
       ) : null}
 
       {name === "messages" ? (
         <g filter={`url(#${shadowId})`}>
+          {/* Extruded shadow bubble */}
           <path
-            d="M5 6.2c0-1.5 1.2-2.7 2.7-2.7h9.6c1.5 0 2.7 1.2 2.7 2.7v7.6c0 1.5-1.2 2.7-2.7 2.7H11l-4.2 3.2v-3.2H7.7c-1.5 0-2.7-1.2-2.7-2.7V6.2Z"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.45"
-            strokeLinejoin="round"
+            d="M4.5 7c0-1.6 1.3-2.9 2.9-2.9h9.8c1.6 0 2.9 1.3 2.9 2.9v7.3c0 1.6-1.3 2.9-2.9 2.9h-5.8l-4 3.1v-3.1h-.1c-1.5-.1-2.8-1.3-2.8-2.9V7Z"
+            fill="#0A3B40"
           />
-          <path d="M7.8 4.9h8.8" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1" strokeLinecap="round" />
-          <circle cx="9.6" cy="10" r="1.25" fill={`url(#${tealGrad})`} />
-          <circle cx="14.4" cy="10" r="1.25" fill="#FFFFFF" opacity="0.9" />
+          {/* Main glossy 3D bubble */}
+          <path
+            d="M4.3 5.8c0-1.5 1.2-2.7 2.7-2.7h10c1.5 0 2.7 1.2 2.7 2.7v7.5c0 1.5-1.2 2.7-2.7 2.7h-6l-4 3v-3H7c-1.5 0-2.7-1.2-2.7-2.7V5.8Z"
+            fill={bodyGrad}
+          />
+          {/* Top rim highlight */}
+          <path d="M7.2 4.4h9.5" stroke="#FFFFFF" strokeWidth="1.1" strokeLinecap="round" opacity="0.85" />
+          {/* 3D indicator orbs */}
+          <circle cx="9" cy="9.6" r="1.35" fill={`url(#${tealGrad})`} />
+          <circle cx="12.2" cy="9.6" r="1.35" fill="#0B4348" opacity="0.65" />
+          <circle cx="15.4" cy="9.6" r="1.35" fill={`url(#${tealGrad})`} />
         </g>
       ) : null}
 
       {name === "certificates" ? (
         <g filter={`url(#${shadowId})`}>
-          <rect
-            x="4.5"
-            y="3.5"
-            width="12.6"
-            height="16.2"
-            rx="2.3"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.4"
-          />
-          <path d="M7.6 8h6.4M7.6 11.2h4.6" stroke={strokeMain} strokeWidth="1.3" strokeLinecap="round" opacity="0.8" />
-          <path d="M15.4 15.8v5l1.9-1.1 1.9 1.1v-5" fill={`url(#${goldGrad})`} />
-          <circle cx="17.3" cy="14" r="3.1" fill={`url(#${goldGrad})`} stroke="#FFFFFF" strokeWidth="0.9" />
-          <circle cx="16.4" cy="13.1" r="0.8" fill="#FFFFFF" opacity="0.7" />
+          {/* Back sheet */}
+          <rect x="4.8" y="4" width="12.8" height="16.4" rx="2.5" fill="#0A3B40" />
+          {/* Front sculpted certificate */}
+          <rect x="4.2" y="3.2" width="12.8" height="16.2" rx="2.4" fill={bodyGrad} />
+          <path d="M6.4 4.7h8.2" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" opacity="0.8" />
+          <path d="M7.2 8.2h6.4M7.2 11.3h4.5M7.2 14.3h3.6" stroke="#08363B" strokeWidth="1.4" strokeLinecap="round" opacity="0.58" />
+          {/* 3D gold ribbon & wax seal */}
+          <path d="M15 15.6v5.4l2.1-1.2 2.1 1.2v-5.4" fill={`url(#${coralGrad})`} />
+          <circle cx="17.1" cy="14" r="3.4" fill={`url(#${goldGrad})`} stroke="#FFFFFF" strokeWidth="0.9" />
+          <circle cx="16.1" cy="13" r="0.9" fill="#FFFFFF" opacity="0.8" />
         </g>
       ) : null}
 
       {name === "peers" ? (
         <g filter={`url(#${shadowId})`}>
-          <circle cx="15.2" cy="8.4" r="2.7" fill="rgba(184,208,210,0.22)" stroke={strokeMain} strokeWidth="1.3" />
-          <path
-            d="M12.2 18.2c.4-2.5 2.2-4.2 4.6-4.2 2.4 0 4.2 1.7 4.4 4.2"
-            stroke={strokeMain}
-            strokeWidth="1.35"
-            strokeLinecap="round"
-            opacity="0.82"
-          />
-          <circle cx="9" cy="8.2" r="3.1" fill={fillSoft} stroke="#FFFFFF" strokeWidth="1.45" />
-          <path
-            d="M3.6 19c.3-3 2.5-5 5.4-5s5.1 2 5.4 5H3.6Z"
-            fill={fillSoft}
-            stroke="#FFFFFF"
-            strokeWidth="1.45"
-            strokeLinejoin="round"
-          />
+          {/* Back teal-tinted peer */}
+          <circle cx="15.8" cy="8.4" r="2.9" fill={`url(#${tealGrad})`} />
+          <path d="M12 18.6c.4-2.7 2.2-4.4 4.6-4.4 2.3 0 4 1.7 4.3 4.4H12Z" fill={`url(#${tealGrad})`} opacity="0.9" />
+          {/* Front glossy peer */}
+          <circle cx="8.9" cy="8.1" r="3.3" fill={`url(#${whiteGrad})`} stroke="#0A3B40" strokeWidth="0.6" />
+          <path d="M3.2 19.4c.4-3.3 2.7-5.4 5.7-5.4s5.3 2.1 5.7 5.4H3.2Z" fill={bodyGrad} />
+          <circle cx="7.9" cy="7.1" r="0.85" fill="#FFFFFF" opacity="0.85" />
         </g>
       ) : null}
 
       {name === "promotions" ? (
         <g filter={`url(#${shadowId})`}>
           <path
-            d="M12 2.8l2.1 1.6 2.6-.3 1 2.4 2.4 1-.3 2.6 1.6 2.1-1.6 2.1.3 2.6-2.4 1-1 2.4-2.6-.3L12 21.2l-2.1-1.6-2.6.3-1-2.4-2.4-1 .3-2.6L2.6 12l1.6-2.1-.3-2.6 2.4-1 1-2.4 2.6.3L12 2.8Z"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.35"
-            strokeLinejoin="round"
+            d="M12 2.6l2.1 1.6 2.6-.3 1 2.4 2.4 1-.3 2.6 1.6 2.1-1.6 2.1.3 2.6-2.4 1-1 2.4-2.6-.3L12 21.4l-2.1-1.6-2.6.3-1-2.4-2.4-1 .3-2.6L2.6 12l1.6-2.1-.3-2.6 2.4-1 1-2.4 2.6.3L12 2.6Z"
+            fill={bodyGrad}
           />
-          <path d="M9.2 14.8 14.8 9.2" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="9.6" cy="9.6" r="1.15" fill={`url(#${tealGrad})`} />
-          <circle cx="14.4" cy="14.4" r="1.15" fill={`url(#${tealGrad})`} />
+          <circle cx="12" cy="12" r="5.3" fill={`url(#${tealGrad})`} />
+          <path d="M9.6 14.4 14.4 9.6" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="9.8" cy="9.8" r="1.1" fill="#FFFFFF" />
+          <circle cx="14.2" cy="14.2" r="1.1" fill="#FFFFFF" />
         </g>
       ) : null}
 
       {name === "notifications" ? (
         <g filter={`url(#${shadowId})`}>
+          {/* Clapper */}
+          <circle cx="12" cy="18.3" r="2.2" fill={`url(#${tealGrad})`} />
+          {/* Bell body */}
           <path
-            d="M6.4 10.6a5.6 5.6 0 1 1 11.2 0c0 3.7 1.5 4.8 2 5.8H4.4c.5-1 2-2.1 2-5.8Z"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.45"
-            strokeLinejoin="round"
+            d="M6.2 10.6a5.8 5.8 0 1 1 11.6 0c0 3.6 1.6 4.7 2.2 5.9H4c.6-1.2 2.2-2.3 2.2-5.9Z"
+            fill={bodyGrad}
           />
-          <path d="M10 17.8a2 2 0 0 0 4 0" stroke={strokeMain} strokeWidth="1.45" strokeLinecap="round" />
-          <circle cx="17.5" cy="6.5" r="2.7" fill="#EF4444" stroke="#062D30" strokeWidth="1.1" />
-          <circle cx="16.8" cy="5.8" r="0.7" fill="#FCA5A5" />
+          <rect x="4" y="15.4" width="16" height="1.8" rx="0.9" fill="#0B4348" opacity="0.35" />
+          <path d="M8.4 7.8a3.8 3.8 0 0 1 3.6-2.2" stroke="#FFFFFF" strokeWidth="1.15" strokeLinecap="round" opacity="0.85" />
+          {/* 3D badge orb */}
+          <circle cx="17.6" cy="6.4" r="3" fill={`url(#${coralGrad})`} stroke="#062D30" strokeWidth="1.1" />
+          <circle cx="16.8" cy="5.6" r="0.8" fill="#FFFFFF" opacity="0.85" />
         </g>
       ) : null}
 
       {name === "settings" ? (
         <g filter={`url(#${shadowId})`}>
-          <path
-            d="M12 3.2l7.2 4.1v9.4L12 20.8l-7.2-4.1V7.3L12 3.2Z"
-            fill={fillSoft}
-            stroke={strokeMain}
-            strokeWidth="1.45"
-            strokeLinejoin="round"
-          />
-          <circle cx="12" cy="12" r="3.1" fill="#062D30" stroke={`url(#${whiteGrad})`} strokeWidth="1.45" />
+          {/* Extruded gear nut base */}
+          <path d="M12 3.4l7.5 4.2v9.4L12 21.2l-7.5-4.2V7.6L12 3.4Z" fill="#0A3B40" />
+          {/* Front glossy metallic hex */}
+          <path d="M12 2.8l7.4 4.2v9.2L12 20.4l-7.4-4.2V7L12 2.8Z" fill={bodyGrad} />
+          <circle cx="12" cy="11.6" r="3.6" fill="#062D30" />
+          <circle cx="12" cy="11.6" r="2.1" fill={`url(#${tealGrad})`} />
+          <circle cx="11.2" cy="10.8" r="0.7" fill="#FFFFFF" opacity="0.85" />
         </g>
       ) : null}
 
       {name === "logout" ? (
         <g filter={`url(#${shadowId})`}>
-          <path
-            d="M10.5 4.2H6.3c-1.1 0-2 .9-2 2v11.6c0 1.1.9 2 2 2h4.2"
-            stroke={strokeMain}
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <rect x="6.5" y="6.3" width="3.5" height="11.4" rx="1" fill={fillSoft} />
-          <path d="M11.2 12h8.6" stroke="#FFFFFF" strokeWidth="1.65" strokeLinecap="round" />
-          <path d="m16.6 8.6 3.5 3.4-3.5 3.4" stroke={`url(#${tealGrad})`} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+          {/* 3D door frame */}
+          <rect x="3.8" y="3.8" width="7.2" height="16.4" rx="2.2" fill={bodyGrad} />
+          <rect x="5" y="5.4" width="4.4" height="13.2" rx="1.2" fill="#08363B" opacity="0.55" />
+          {/* 3D exit arrow pill */}
+          <path d="M9.6 12h9.8" stroke={`url(#${tealGrad})`} strokeWidth="2.6" strokeLinecap="round" />
+          <path d="m16.2 8.2 3.8 3.8-3.8 3.8" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ) : null}
     </svg>

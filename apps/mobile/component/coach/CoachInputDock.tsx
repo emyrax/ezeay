@@ -1,4 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -9,6 +11,8 @@ import {
   View,
 } from "react-native";
 import { coachColors, coachFont } from "../../constants/coachTheme";
+import { MobileBadge3DIcon } from "../ui3d/Mobile3DSvg";
+import VoicePromptRecorder from "../VoicePromptRecorder";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -25,6 +29,7 @@ interface CoachInputDockProps {
   onImage?: () => void;
   onMic?: () => void;
   micActive?: boolean;
+  getToken?: () => Promise<string | null>;
   attachments?: { id: string; label: string }[];
   attachmentBusy?: boolean;
   onRemoveAttachment?: (id: string) => void;
@@ -73,11 +78,13 @@ export default function CoachInputDock({
   onImage,
   onMic,
   micActive = false,
+  getToken,
   attachments = [],
   attachmentBusy = false,
   onRemoveAttachment,
   placeholder = "Ask anything...",
 }: CoachInputDockProps) {
+  const [voiceOpen, setVoiceOpen] = useState(true);
   const canSend = value.trim().length > 0 && !loading && !attachmentBusy;
 
   return (
@@ -109,16 +116,12 @@ export default function CoachInputDock({
 
       <View style={styles.inner}>
         <View style={styles.inputRow}>
-          <MaterialCommunityIcons
-            name="creation"
-            size={18}
-            color={coachColors.accent}
-          />
+          <MobileBadge3DIcon kind="sparkle" size={18} />
           <TextInput
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder}
-            placeholderTextColor={coachColors.textMuted}
+            placeholderTextColor="#5C6F73"
             style={styles.input}
             multiline
             maxLength={4000}
@@ -170,33 +173,57 @@ export default function CoachInputDock({
             <ToolButton icon="image-outline" label="Add an image" onPress={onImage} />
             <ToolButton
               icon="microphone-outline"
-              label={micActive ? "Stop voice input" : "Use voice input"}
-              onPress={onMic}
-              active={micActive}
+              label={
+                getToken
+                  ? voiceOpen
+                    ? "Hide voice recorder"
+                    : "Use voice input"
+                  : micActive
+                    ? "Stop voice input"
+                    : "Use voice input"
+              }
+              onPress={() => {
+                if (getToken) setVoiceOpen((prev) => !prev);
+                else onMic?.();
+              }}
+              active={getToken ? voiceOpen : micActive}
             />
           </View>
 
           <Pressable
             onPress={onSend}
             disabled={!canSend}
-            style={[
-              styles.send,
-              { opacity: canSend ? 1 : 0.45 },
-            ]}
+            style={{ opacity: canSend ? 1 : 0.48 }}
             accessibilityRole="button"
             accessibilityLabel="Send message"
           >
-            {loading ? (
-              <ActivityIndicator size="small" color={coachColors.white} />
-            ) : (
-              <MaterialCommunityIcons
-                name="send"
-                size={17}
-                color={coachColors.white}
-              />
-            )}
+            <LinearGradient
+              colors={["#169C8E", "#082A30"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.send}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color={coachColors.white} />
+              ) : (
+                <MobileBadge3DIcon kind="rocket" size={17} />
+              )}
+            </LinearGradient>
           </Pressable>
         </View>
+
+        {getToken && voiceOpen ? (
+          <View style={styles.voiceDockWrap}>
+            <VoicePromptRecorder
+              variant="docked"
+              mode="quest_prompt"
+              existingText={value}
+              disabled={loading}
+              getToken={getToken}
+              onApplyText={onChangeText}
+            />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -206,13 +233,13 @@ const styles = StyleSheet.create({
   outer: {
     borderRadius: 28,
     padding: 4,
-    backgroundColor: "rgba(255, 248, 238, 0.74)",
+    backgroundColor: "rgba(235, 248, 246, 0.92)",
     borderWidth: 1,
-    borderColor: coachColors.glassBorder,
-    shadowColor: coachColors.shadow,
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 1,
-    shadowRadius: 28,
+    borderColor: "#B7DFD8",
+    shadowColor: "#082A30",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 24,
     elevation: 10,
   },
   metaRow: {
@@ -227,10 +254,10 @@ const styles = StyleSheet.create({
   metaText: {
     fontFamily: coachFont.medium,
     fontSize: 11,
-    color: coachColors.textMuted,
+    color: "#52666A",
   },
   metaCta: {
-    color: coachColors.accent,
+    color: "#0F766E",
     fontWeight: "700",
   },
   modelChip: {
@@ -309,8 +336,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: coachColors.dark,
     alignItems: "center",
     justifyContent: "center",
+  },
+  voiceDockWrap: {
+    marginTop: 8,
+    borderRadius: 14,
+    overflow: "hidden",
   },
 });

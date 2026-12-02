@@ -20,10 +20,10 @@ import CoachModelPickerSheet from "../../../component/coach/CoachModelPickerShee
 import CoachPhotoSheet from "../../../component/coach/CoachPhotoSheet";
 import CoachScreen from "../../../component/coach/CoachScreen";
 import SuggestPromptsSheet from "../../../component/coach/SuggestPromptsSheet";
+import { MobileBadge3DIcon } from "../../../component/ui3d/Mobile3DSvg";
 import { coachColors, coachFont } from "../../../constants/coachTheme";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useCoachAttachments } from "../../../hooks/useCoachAttachments";
-import { useVoiceDictation } from "../../../hooks/useVoiceDictation";
 import { friendlyError } from "../../../lib/api";
 import {
   memoryFileLabel,
@@ -34,10 +34,10 @@ import { getModelOption } from "../../../lib/providers/modelRegistry";
 import { useModelStore } from "../../../store/modelStore";
 
 const SUGGESTIONS = [
-  "Generate Summary",
-  "Are they a good fit for my job",
-  "Build a simple wellness routine",
-  "What should I focus on today",
+  "Help me write",
+  "Learn about",
+  "Analyze Image",
+  "Build a 7-day study plan",
 ];
 
 export default function AgentIdleScreen() {
@@ -93,11 +93,6 @@ export default function AgentIdleScreen() {
     }
   };
 
-  const voice = useVoiceDictation({
-    onTranscript: (text) =>
-      setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)),
-  });
-
   const attachmentError = pickError ?? attachments.error;
   const dockBottom = Math.max(18, insets.bottom + 10);
 
@@ -114,15 +109,46 @@ export default function AgentIdleScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
       >
+        <View style={styles.limitsBanner}>
+          <MobileBadge3DIcon kind="credits" size={20} />
+          <View style={styles.limitsCopy}>
+            <View style={styles.limitsTopRow}>
+              <Text style={styles.limitsLabel}>Daily Limits</Text>
+              <Text style={styles.limitsCount}>Ready for AI Coach</Text>
+            </View>
+            <View style={styles.limitsTrack}>
+              <View style={styles.limitsFill} />
+            </View>
+          </View>
+        </View>
+
         <View style={styles.hero}>
-          <CoachMascot size={120} halo />
+          <CoachMascot size={130} halo />
           <Text style={styles.title}>
-            How can I{"\n"}
-            <Text style={styles.accent}>help you</Text> today?
+            Let&apos;s Unleash Your{"\n"}
+            <Text style={styles.accent}>Skills With AI</Text>
+          </Text>
+          <Text style={styles.subcopy}>
+            Turn skills into impact with AI built to unlock endless possibilities.
           </Text>
         </View>
 
         <View style={[styles.dockArea, { paddingBottom: dockBottom }]}>
+          <Pressable
+            onPress={() =>
+              setInput(
+                "Compare two approaches side by side and explain the tradeoffs cleanly: ",
+              )
+            }
+            style={styles.featureStrip}
+          >
+            <MobileBadge3DIcon kind="sparkle" size={16} />
+            <Text style={styles.featureStripText} numberOfLines={1}>
+              Code Compare feature added to boost your workflow.
+            </Text>
+            <Text style={styles.featureStripCta}>Try</Text>
+          </Pressable>
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -168,8 +194,7 @@ export default function AgentIdleScreen() {
             onAdd={() => void pickFile()}
             onLink={() => void pickFile()}
             onImage={() => setPhotoVisible(true)}
-            onMic={voice.toggle}
-            micActive={voice.listening}
+            getToken={getToken}
             attachments={attachments.items.map((memory) => ({
               id: memory.id,
               label: memoryFileLabel(memory),
@@ -244,24 +269,99 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  limitsBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 20,
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DCE4E2",
+  },
+  limitsCopy: {
+    flex: 1,
+    gap: 5,
+  },
+  limitsTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  limitsLabel: {
+    fontFamily: coachFont.bold,
+    fontSize: 12,
+    color: "#102024",
+  },
+  limitsCount: {
+    fontFamily: coachFont.medium,
+    fontSize: 11,
+    color: "#0F766E",
+  },
+  limitsTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: "#E2EAE8",
+    overflow: "hidden",
+  },
+  limitsFill: {
+    width: "34%",
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: "#169C8E",
+  },
   hero: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
-    paddingBottom: 24,
+    paddingBottom: 16,
   },
   title: {
-    marginTop: 22,
+    marginTop: 14,
     textAlign: "center",
     fontFamily: coachFont.bold,
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 27,
+    lineHeight: 33,
     letterSpacing: -0.5,
-    color: coachColors.text,
+    color: "#102024",
   },
   accent: {
-    color: coachColors.accent,
+    color: "#128C81",
+  },
+  subcopy: {
+    marginTop: 8,
+    textAlign: "center",
+    fontFamily: coachFont.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: "#52666A",
+    maxWidth: 320,
+  },
+  featureStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 14,
+    backgroundColor: "#E4F5F2",
+    borderWidth: 1,
+    borderColor: "#B7DFD8",
+  },
+  featureStripText: {
+    flex: 1,
+    fontFamily: coachFont.medium,
+    fontSize: 11.5,
+    color: "#102024",
+  },
+  featureStripCta: {
+    fontFamily: coachFont.bold,
+    fontSize: 11.5,
+    color: "#09363D",
   },
   dockArea: {
     paddingHorizontal: 20,
@@ -275,15 +375,15 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: 20,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: "rgba(255, 255, 255, 0.82)",
+    paddingVertical: 9,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: coachColors.glassBorder,
+    borderColor: "#C8D8D5",
   },
   chipText: {
     fontFamily: coachFont.medium,
     fontSize: 12,
-    color: coachColors.textSecondary,
+    color: "#102024",
   },
   attachmentError: {
     flexDirection: "row",

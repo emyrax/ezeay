@@ -1,4 +1,3 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, useSegments } from "expo-router";
@@ -12,13 +11,30 @@ import {
   NOTES_HREF,
   TAB_ITEMS,
   TUTOR_HREF,
-  type TabIconName,
   type TabItem,
 } from "../constants/navigation";
 import { useFeatureFlags } from "../hooks/useFeatureFlags";
-import { useThemeColors } from "../hooks/useTheme";
-import { withAlpha } from "../lib/color";
 import { isCoachRoute, isTabBarHidden } from "../lib/navigation";
+import { MobileNav3DIcon, type MobileNav3DKind } from "./ui3d/Mobile3DSvg";
+
+const DOCK = {
+  bgStart: "#093037",
+  bgEnd: "#062228",
+  border: "rgba(75, 225, 200, 0.24)",
+  activeBg: "#1B4950",
+  activeBorder: "rgba(72, 216, 184, 0.55)",
+  activeText: "#74E8CF",
+  inactiveBg: "rgba(255, 255, 255, 0.06)",
+  inactiveBorder: "rgba(255, 255, 255, 0.08)",
+  inactiveText: "#94B3AF",
+} as const;
+
+function routeToNavKind(name: string): MobileNav3DKind {
+  if (name === "quests") return "quests";
+  if (name === "explore") return "explore";
+  if (name === "profile") return "profile";
+  return "camp";
+}
 
 function TabButton({
   route,
@@ -26,58 +42,37 @@ function TabButton({
   isCenterActive,
   onPress,
   tab,
-  theme,
 }: {
   route: { name: string };
   isFocused: boolean;
   isCenterActive: boolean;
   onPress: () => void;
   tab: TabItem | undefined;
-  theme: ReturnType<typeof useThemeColors>;
 }) {
   const showActive = isFocused && !isCenterActive;
+  const kind = routeToNavKind(route.name);
+
   return (
     <Pressable
       onPress={onPress}
       style={styles.tabItem}
       accessibilityLabel={tab?.accessibilityLabel}
       accessibilityRole="tab"
-      accessibilityState={{ selected: isFocused }}
+      accessibilityState={{ selected: showActive }}
     >
       <View
         style={[
+          styles.iconBox,
           showActive ? styles.iconBoxActive : styles.iconBoxInactive,
-          showActive
-            ? { shadowColor: theme.tabActive }
-            : { backgroundColor: withAlpha(theme.tabInactive, 0.2) },
         ]}
       >
-        {showActive ? (
-          <LinearGradient
-            colors={[theme.tabActive, theme.accent]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.gradientFill}
-          >
-            <MaterialCommunityIcons
-              name={tab?.iconName || "circle"}
-              size={22}
-              color="#FFFFFF"
-            />
-          </LinearGradient>
-        ) : (
-          <MaterialCommunityIcons
-            name={tab?.iconName || "circle"}
-            size={22}
-            color={theme.tabInactive}
-          />
-        )}
+        <MobileNav3DIcon kind={kind} active={showActive} size={20} />
       </View>
       <Text
         style={[
           styles.tabLabel,
           {
-            color: showActive ? theme.tabActive : theme.tabInactive,
+            color: showActive ? DOCK.activeText : DOCK.inactiveText,
             fontWeight: showActive ? "700" : "500",
           },
         ]}
@@ -88,21 +83,19 @@ function TabButton({
   );
 }
 
-function CoachTabButton({
+function CenterNavButton({
   isActive,
   onPress,
-  iconName,
+  centerKind,
   title,
   accessibilityLabel,
-  theme,
   isCoach,
 }: {
   isActive: boolean;
   onPress: () => void;
-  iconName: TabIconName;
+  centerKind: MobileNav3DKind;
   title: string;
   accessibilityLabel: string;
-  theme: ReturnType<typeof useThemeColors>;
   isCoach?: boolean;
 }) {
   return (
@@ -115,78 +108,34 @@ function CoachTabButton({
     >
       <View
         style={[
-          styles.coachIconBox,
-          isCoach && styles.coachIconBoxElevated,
-          isActive
-            ? [
-                styles.coachIconBoxActive,
-                {
-                  shadowColor: theme.tabActive,
-                  borderColor: isCoach ? theme.tabActive : "transparent",
-                },
-              ]
-            : [
-                isCoach
-                  ? styles.coachIconBoxInactiveCoach
-                  : { backgroundColor: withAlpha(theme.tabInactive, 0.2) },
-              ],
+          styles.centerOrbWrap,
+          isActive && styles.centerOrbWrapActive,
         ]}
       >
-        {isCoach ? (
-          isActive ? (
-            <LinearGradient
-              colors={[theme.tabActive, theme.accent]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.coachGradientFill}
-            >
-              <Image
-                source={images.gradientQMark}
-                style={styles.coachLogoActive}
-                contentFit="contain"
-              />
-            </LinearGradient>
-          ) : (
-            <LinearGradient
-              colors={["rgba(30, 58, 100, 0.65)", "rgba(14, 25, 45, 0.85)"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.coachGradientFill}
-            >
-              <Image
-                source={images.gradientQMark}
-                style={styles.coachLogoInactive}
-                contentFit="contain"
-              />
-            </LinearGradient>
-          )
-        ) : isActive ? (
-          <LinearGradient
-            colors={[theme.tabActive, theme.accent]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.coachGradientFill}
-          >
-            <MaterialCommunityIcons
-              name={iconName}
-              size={22}
-              color="#FFFFFF"
+        <LinearGradient
+          colors={["#1FA89A", "#115D63", "#082A30"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.centerGradient}
+        >
+          {isCoach ? (
+            <Image
+              source={images.gradientQMark}
+              style={styles.coachLogo}
+              contentFit="contain"
             />
-          </LinearGradient>
-        ) : (
-          <MaterialCommunityIcons
-            name={iconName}
-            size={22}
-            color={theme.tabInactive}
-          />
-        )}
+          ) : (
+            <MobileNav3DIcon kind={centerKind} active={isActive} size={22} />
+          )}
+        </LinearGradient>
       </View>
       <Text
         style={[
           styles.tabLabel,
           {
-            color: isActive ? theme.tabActive : theme.tabInactive,
-            fontWeight: isActive ? "700" : "500",
+            color: isActive ? DOCK.activeText : "#D4ECE8",
+            fontWeight: "700",
+            marginTop: 3,
           },
         ]}
       >
@@ -198,7 +147,6 @@ function CoachTabButton({
 
 export default function ResponsiveTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const theme = useThemeColors();
   const router = useRouter();
   const segments = useSegments() as string[];
   const { tutor: tutorEnabled, agent: agentEnabled } = useFeatureFlags();
@@ -216,12 +164,12 @@ export default function ResponsiveTabBar({ state, navigation }: BottomTabBarProp
       ? TUTOR_HREF
       : NOTES_HREF;
 
-  const centerTitle = agentEnabled ? "YUINX" : tutorEnabled ? "TUTOR" : "NOTES";
-  const centerIcon: TabIconName = agentEnabled
-    ? "robot-outline"
+  const centerTitle = agentEnabled ? "COACH" : tutorEnabled ? "TUTOR" : "NOTES";
+  const centerKind: MobileNav3DKind = agentEnabled
+    ? "coach"
     : tutorEnabled
-      ? "school-outline"
-      : "notebook-multiple";
+      ? "tutor"
+      : "notes";
   const centerAccessibilityLabel = agentEnabled
     ? "Open AI Coach"
     : tutorEnabled
@@ -261,44 +209,46 @@ export default function ResponsiveTabBar({ state, navigation }: BottomTabBarProp
         isCenterActive={isCenterActive}
         onPress={onPress}
         tab={tab}
-        theme={theme}
       />
     );
   };
 
   return (
     <View
-      style={[styles.wrap, { bottom: insets.bottom > 0 ? insets.bottom + NAV.tabBarBottomInset : NAV.tabBarBottomInset }]}
+      style={[
+        styles.wrap,
+        {
+          bottom:
+            insets.bottom > 0
+              ? insets.bottom + NAV.tabBarBottomInset
+              : NAV.tabBarBottomInset,
+        },
+      ]}
       pointerEvents="box-none"
     >
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: theme.tabBg,
-            borderColor: theme.tabBorder,
-            shadowColor: theme.shadow,
-          },
-        ]}
+      <LinearGradient
+        colors={[DOCK.bgStart, DOCK.bgEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.container}
       >
         {leftRoutes.map((entry) => renderTab(entry))}
 
-        <CoachTabButton
+        <CenterNavButton
           isActive={isCenterActive}
           onPress={() => {
             if (!isCenterActive) {
-              router.push(centerHref as any);
+              router.push(centerHref as never);
             }
           }}
-          iconName={centerIcon}
+          centerKind={centerKind}
           title={centerTitle}
           accessibilityLabel={centerAccessibilityLabel}
-          theme={theme}
           isCoach={agentEnabled}
         />
 
         {rightRoutes.map((entry) => renderTab(entry))}
-      </View>
+      </LinearGradient>
     </View>
   );
 }
@@ -316,90 +266,79 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: NAV.tabBarMaxWidth,
     height: NAV.tabBarHeight,
-    borderRadius: 34,
+    borderRadius: 24,
     borderWidth: 1,
+    borderColor: DOCK.border,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 8,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
+    paddingHorizontal: 10,
+    shadowColor: "#04181C",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.36,
+    shadowRadius: 18,
+    elevation: 10,
   },
   tabItem: {
     alignItems: "center",
     justifyContent: "center",
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
-  coachIconBox: {
+  iconBox: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
   },
-  coachIconBoxElevated: {
+  iconBoxActive: {
+    borderRadius: 20,
+    backgroundColor: DOCK.activeBg,
+    borderWidth: 1.5,
+    borderColor: DOCK.activeBorder,
+    shadowColor: "#48D8B8",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  iconBoxInactive: {
+    borderRadius: 13,
+    backgroundColor: DOCK.inactiveBg,
+    borderWidth: 1,
+    borderColor: DOCK.inactiveBorder,
+  },
+  centerOrbWrap: {
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: 15,
+    marginTop: -10,
     borderWidth: 1.5,
-  },
-  coachIconBoxActive: {
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
+    borderColor: "rgba(116, 232, 207, 0.55)",
+    shadowColor: "#04181C",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.45,
     shadowRadius: 10,
     elevation: 8,
+    overflow: "hidden",
   },
-  coachIconBoxInactiveCoach: {
-    borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.35)",
-    backgroundColor: "rgba(18, 32, 54, 0.9)",
+  centerOrbWrapActive: {
+    borderColor: "#74E8CF",
+    shadowColor: "#4BE1C8",
+    shadowOpacity: 0.55,
   },
-  coachGradientFill: {
+  centerGradient: {
     width: "100%",
     height: "100%",
-    borderRadius: 23,
     justifyContent: "center",
     alignItems: "center",
   },
-  coachLogoActive: {
+  coachLogo: {
     width: 26,
     height: 26,
   },
-  coachLogoInactive: {
-    width: 24,
-    height: 24,
-    opacity: 0.88,
-  },
-  iconBoxActive: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 6,
-    overflow: "hidden",
-  },
-  iconBoxInactive: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  gradientFill: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   tabLabel: {
-    fontSize: 10,
+    fontSize: 9.5,
     marginTop: 4,
+    letterSpacing: 0.4,
   },
 });

@@ -30,7 +30,6 @@ import { coachColors, coachFont, coachMarkdownTheme } from "../../../constants/c
 import { images } from "../../../constants/images";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useCoachAttachments } from "../../../hooks/useCoachAttachments";
-import { useVoiceDictation } from "../../../hooks/useVoiceDictation";
 import { api, friendlyError } from "../../../lib/api";
 import {
   memoryFileLabel,
@@ -262,11 +261,6 @@ export default function AgentChatScreen() {
     },
     [getToken],
   );
-
-  const voice = useVoiceDictation({
-    onTranscript: (text) =>
-      setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)),
-  });
 
   const pickFile = useCallback(async () => {
     try {
@@ -602,8 +596,7 @@ export default function AgentChatScreen() {
             onAdd={() => void pickFile()}
             onLink={() => void pickFile()}
             onImage={() => setPhotoVisible(true)}
-            onMic={voice.toggle}
-            micActive={voice.listening}
+            getToken={getToken}
             attachments={attachmentItems.map((memory) => ({
               id: memory.id,
               label: memoryFileLabel(memory),

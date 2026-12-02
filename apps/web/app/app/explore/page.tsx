@@ -10,9 +10,9 @@ import {
   ExploreSearch3DIcon,
   ExploreSvg3DDefs,
 } from "../../../components/explore/Explore3DSvgKit";
-import ExploreDesktopDualNav, {
-  type ExploreDrawerSection,
-} from "../../../components/explore/ExploreDesktopDualNav";
+import type { ExploreDrawerSection } from "../../../components/explore/ExploreDesktopDualNav";
+import { useRegisterSidebarSubNav } from "../../../components/camp/SidebarSubNavContext";
+import { ExploreSubNavPanel } from "../../../components/camp/SidebarSubNavPanels";
 import ExploreCenterCanvas, {
   type ExploreFeedFilterChip,
 } from "../../../components/explore/ExploreCenterCanvas";
@@ -45,6 +45,18 @@ export default function ExplorePage() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
   const [promoOpen, setPromoOpen] = useState(false);
+
+  useRegisterSidebarSubNav(
+    () => (
+      <ExploreSubNavPanel
+        activeSection={drawerSection}
+        onSelectSection={(section) => setDrawerSection(section)}
+        onOpenPromo={() => setPromoOpen(true)}
+      />
+    ),
+    [drawerSection],
+    { variant: "light" },
+  );
 
   const [savedPostIds, setSavedPostIds] = useState<Set<string>>(() => new Set());
   const [connectedPeerIds, setConnectedPeerIds] = useState<Set<string>>(
@@ -135,7 +147,6 @@ export default function ExplorePage() {
       } else if (event.key === "Escape") {
         setGlobalSearchOpen(false);
         setCommentsPost(null);
-        setPromoOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -219,7 +230,6 @@ export default function ExplorePage() {
       ) {
         return false;
       }
-
       if (activeChip === "Study Notes") {
         if (post.mediaType !== "document" && post.attachments.length === 0) {
           return false;
@@ -277,12 +287,6 @@ export default function ExplorePage() {
       {/* Unified Explore Peers 3D SVG Workspace across all screen sizes */}
       <div className="explore-workspace-shell">
         <ExploreSvg3DDefs />
-
-        <ExploreDesktopDualNav
-          activeSection={drawerSection}
-          onSelectSection={(section) => setDrawerSection(section)}
-          onOpenPromo={() => setPromoOpen(true)}
-        />
 
         <ExploreCenterCanvas
           profile={profile}
@@ -580,7 +584,6 @@ export default function ExplorePage() {
         </div>
       ) : null}
 
-      {/* Promotional / Upgrade Modal */}
       {promoOpen ? (
         <div
           role="dialog"

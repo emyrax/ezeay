@@ -16,6 +16,10 @@ import {
 } from "../../lib/coach/workspaceMetrics";
 import type { AgentMemoryRecord } from "../../types/agent";
 import type { ExploreResourcePost } from "../../types/community";
+import {
+  useRegisterSidebarSubNav,
+  useSidebarSubNav,
+} from "../camp/SidebarSubNavContext";
 import { Coach3DDefs } from "./Coach3DVisuals";
 import CoachNavigationShell from "./CoachNavigationShell";
 import CoachChatCanvas from "./CoachChatCanvas";
@@ -50,7 +54,23 @@ export default function CoachWorkspace() {
     removeAttachment,
   } = useCoachChat();
 
+  const subNav = useSidebarSubNav();
   const [activeMode, setActiveMode] = useState<CoachWorkspaceMode>("default");
+  const [localToolsOpen, setLocalToolsOpen] = useState(false);
+  const desktopToolsOpen = subNav ? subNav.subNavOpen : localToolsOpen;
+  const setDesktopToolsOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      if (subNav) {
+        const resolved =
+          typeof next === "function" ? next(subNav.subNavOpen) : next;
+        subNav.setSubNavOpen(resolved);
+      } else {
+        setLocalToolsOpen(next);
+      }
+    },
+    [subNav],
+  );
+  useRegisterSidebarSubNav(() => null, [], { handlesOwnDrawer: true });
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   const [desktopHistoryOpen, setDesktopHistoryOpen] = useState(true);
@@ -171,6 +191,8 @@ export default function CoachWorkspace() {
         onSelectSharedDoc={handleSelectSharedDoc}
         mobileOpen={mobileDrawerOpen}
         onCloseMobile={() => setMobileDrawerOpen(false)}
+        desktopOpen={desktopToolsOpen}
+        onSetDesktopOpen={setDesktopToolsOpen}
       />
 
       <main className="coach-main-frame">
@@ -207,6 +229,8 @@ export default function CoachWorkspace() {
             onToggleDesktopHistory={() =>
               setDesktopHistoryOpen((prev) => !prev)
             }
+            desktopToolsOpen={desktopToolsOpen}
+            onToggleDesktopTools={() => setDesktopToolsOpen((prev) => !prev)}
             focusInputSignal={focusInputSignal}
           />
 

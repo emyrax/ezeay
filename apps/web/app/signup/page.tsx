@@ -47,7 +47,12 @@ export default function SignupPage() {
         />
       </Link>
 
-      <SignUp routing="hash" fallbackRedirectUrl="/onboarding" signInUrl="/login" />
+      <SignUp
+        routing="hash"
+        fallbackRedirectUrl="/onboarding"
+        signInFallbackRedirectUrl="/app"
+        signInUrl="/login"
+      />
     </main>
   );
 }

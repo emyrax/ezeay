@@ -20,6 +20,14 @@ import { isCoachRoute } from "../lib/navigation";
 import { createShadow } from "@/lib/shadow";
 import { useUserStore } from "../store/userStore";
 import CommunityAvatar from "./CommunityAvatar";
+import { MobileNav3DIcon, type MobileNav3DKind } from "./ui3d/Mobile3DSvg";
+
+function routeKind(name: string): MobileNav3DKind {
+  if (name === "quests") return "quests";
+  if (name === "explore") return "explore";
+  if (name === "profile") return "profile";
+  return "camp";
+}
 
 export default function AppSidebar() {
   const insets = useSafeAreaInsets();
@@ -50,11 +58,11 @@ export default function AppSidebar() {
         styles.rail,
         sidebarExpanded ? styles.railExpanded : styles.railCompact,
         {
-          backgroundColor: theme.tabBg,
-          borderRightColor: theme.tabBorder,
+          backgroundColor: "#082A30",
+          borderRightColor: "rgba(75, 225, 200, 0.22)",
           paddingTop: insets.top + 20,
           paddingBottom: insets.bottom + 20,
-          ...createShadow(theme.shadow, 2, 0, 12, 0.18),
+          ...createShadow("#04181C", 2, 0, 12, 0.25),
         },
       ]}
     >
@@ -73,11 +81,11 @@ export default function AppSidebar() {
         </LinearGradient>
         {sidebarExpanded ? (
           <View style={styles.brandCopy}>
-            <Text style={[styles.brandTitle, { color: theme.text }]}>
+            <Text style={[styles.brandTitle, { color: "#FFFFFF" }]}>
               Yuinx
             </Text>
-            <Text style={[styles.brandSubtitle, { color: theme.textMuted }]}>
-              Learning with Uinx
+            <Text style={[styles.brandSubtitle, { color: "#74E8CF" }]}>
+              CAMP STUDIO
             </Text>
           </View>
         ) : null}
@@ -87,7 +95,10 @@ export default function AppSidebar() {
         <View
           style={[
             styles.profileCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
+            {
+              backgroundColor: "rgba(255, 255, 255, 0.08)",
+              borderColor: "rgba(75, 225, 200, 0.22)",
+            },
           ]}
         >
           <CommunityAvatar
@@ -97,13 +108,13 @@ export default function AppSidebar() {
           />
           <View style={styles.profileCopy}>
             <Text
-              style={[styles.profileName, { color: theme.text }]}
+              style={[styles.profileName, { color: "#FFFFFF" }]}
               numberOfLines={1}
             >
               {profile.displayName ?? "Scholar"}
             </Text>
             <Text
-              style={[styles.profileHandle, { color: theme.textMuted }]}
+              style={[styles.profileHandle, { color: "#94B3AF" }]}
               numberOfLines={1}
             >
               @{handle}
@@ -112,10 +123,10 @@ export default function AppSidebar() {
           <View
             style={[
               styles.roleBadge,
-              { backgroundColor: theme.primary + "1F" },
+              { backgroundColor: "rgba(116, 232, 207, 0.16)" },
             ]}
           >
-            <Text style={[styles.roleText, { color: theme.primary }]}>
+            <Text style={[styles.roleText, { color: "#74E8CF" }]}>
               {role}
             </Text>
           </View>
@@ -132,36 +143,45 @@ export default function AppSidebar() {
               style={[
                 styles.item,
                 sidebarExpanded ? styles.itemExpanded : styles.itemCompact,
-                sidebarExpanded && active && { backgroundColor: theme.surface },
+                sidebarExpanded &&
+                  active && {
+                    backgroundColor: "rgba(27, 73, 80, 0.92)",
+                    borderWidth: 1,
+                    borderColor: "rgba(75, 225, 200, 0.35)",
+                  },
               ]}
               accessibilityRole="tab"
               accessibilityLabel={item.accessibilityLabel}
               accessibilityState={{ selected: active }}
             >
               {active ? (
-                <LinearGradient
-                  colors={[theme.tabActive, theme.accent]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.iconActive}
+                <View
+                  style={[
+                    styles.iconActive,
+                    {
+                      backgroundColor: "#1B4950",
+                      borderWidth: 1.5,
+                      borderColor: "rgba(72, 216, 184, 0.55)",
+                    },
+                  ]}
                 >
-                  <MaterialCommunityIcons
-                    name={item.iconName}
-                    size={22}
-                    color="#FFFFFF"
+                  <MobileNav3DIcon
+                    kind={routeKind(item.name)}
+                    active
+                    size={20}
                   />
-                </LinearGradient>
+                </View>
               ) : (
                 <View
                   style={[
                     styles.iconInactive,
-                    { backgroundColor: withAlpha(theme.tabInactive, 0.14) },
+                    { backgroundColor: "rgba(255, 255, 255, 0.06)" },
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name={item.iconName}
-                    size={22}
-                    color={theme.tabInactive}
+                  <MobileNav3DIcon
+                    kind={routeKind(item.name)}
+                    active={false}
+                    size={20}
                   />
                 </View>
               )}
@@ -170,7 +190,7 @@ export default function AppSidebar() {
                   styles.label,
                   sidebarExpanded ? styles.labelExpanded : styles.labelCompact,
                   {
-                    color: active ? theme.tabActive : theme.tabInactive,
+                    color: active ? "#74E8CF" : "#94B3AF",
                     fontWeight: active ? "700" : "500",
                   },
                 ]}
@@ -264,7 +284,7 @@ export default function AppSidebar() {
               styles.label,
               sidebarExpanded ? styles.labelExpanded : styles.labelCompact,
               {
-                color: isCenterActive ? theme.tabActive : theme.tabInactive,
+                color: isCenterActive ? "#74E8CF" : "#94B3AF",
                 fontWeight: isCenterActive ? "700" : "500",
               },
             ]}
@@ -276,13 +296,13 @@ export default function AppSidebar() {
               style={[
                 styles.coachAiBadge,
                 {
-                  backgroundColor: theme.tabActive + "22",
-                  borderColor: theme.tabActive + "55",
+                  backgroundColor: "rgba(116, 232, 207, 0.16)",
+                  borderColor: "rgba(116, 232, 207, 0.45)",
                 },
               ]}
             >
               <Text
-                style={[styles.coachAiBadgeText, { color: theme.tabActive }]}
+                style={[styles.coachAiBadgeText, { color: "#74E8CF" }]}
               >
                 AI
               </Text>

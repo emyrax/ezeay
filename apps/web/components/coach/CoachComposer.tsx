@@ -1,44 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import type { AgentMemoryRecord } from "../../types/agent";
 import type { CoachPalette } from "@yuinx/core";
 import { COACH_INPUT_PLACEHOLDER } from "@yuinx/core";
 import NavIcon from "../app/NavIcon";
-
-interface SpeechRecognitionResultLike {
-  isFinal: boolean;
-  0: { transcript: string };
-}
-
-interface SpeechRecognitionEventLike {
-  resultIndex: number;
-  results: ArrayLike<SpeechRecognitionResultLike>;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => SpeechRecognitionLike;
-  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-};
-
-function getRecognitionConstructor() {
-  if (typeof window === "undefined") return null;
-  const speechWindow = window as SpeechWindow;
-  return (
-    speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null
-  );
-}
+import { VoicePromptRecorder } from "../app/VoicePromptRecorder";
 
 export default function CoachComposer({
   value,
@@ -65,19 +33,10 @@ export default function CoachComposer({
   onStop: () => void;
   autoFocus?: boolean;
 }) {
+  const { getToken } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const baseTextRef = useRef("");
-  const [listening, setListening] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
-
-  useEffect(() => {
-    setSpeechSupported(Boolean(getRecognitionConstructor()));
-    return () => {
-      recognitionRef.current?.stop();
-    };
-  }, []);
+  const [voiceOpen, setVoiceOpen] = useState(true);
 
   useEffect(() => {
     const node = textareaRef.current;
@@ -91,53 +50,6 @@ export default function CoachComposer({
       window.setTimeout(() => textareaRef.current?.focus(), 0);
     }
   }, [autoFocus]);
-
-  const toggleListening = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      return;
-    }
-
-    const Recognition = getRecognitionConstructor();
-    if (!Recognition) return;
-
-    const recognition = new Recognition();
-    recognition.lang =
-      typeof navigator !== "undefined" ? navigator.language : "en-US";
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    baseTextRef.current = value ? `${value.trim()} ` : "";
-
-    recognition.onresult = (event) => {
-      let finalText = "";
-      let interimText = "";
-      for (let index = event.resultIndex; index < event.results.length; index += 1) {
-        const result = event.results[index];
-        const transcript = result[0]?.transcript ?? "";
-        if (result.isFinal) finalText += transcript;
-        else interimText += transcript;
-      }
-      if (finalText) {
-        baseTextRef.current = `${baseTextRef.current}${finalText} `.replace(
-          /\s+/g,
-          " ",
-        );
-      }
-      onChange(`${baseTextRef.current}${interimText}`.trimStart());
-    };
-    recognition.onend = () => {
-      recognitionRef.current = null;
-      setListening(false);
-    };
-    recognition.onerror = () => {
-      recognitionRef.current = null;
-      setListening(false);
-    };
-
-    recognitionRef.current = recognition;
-    setListening(true);
-    recognition.start();
-  };
 
   const canSend = value.trim().length > 0 && !uploading;
 
@@ -275,29 +187,24 @@ export default function CoachComposer({
 
         <button
           type="button"
-          aria-label={listening ? "Stop voice input" : "Use voice input"}
-          title={
-            speechSupported
-              ? listening
-                ? "Stop voice input"
-                : "Use voice input"
-              : "Voice input is not supported in this browser"
-          }
-          disabled={!speechSupported || sending}
-          onClick={toggleListening}
+          aria-label={voiceOpen ? "Hide voice recorder" : "Use voice input"}
+          aria-expanded={voiceOpen}
+          title={voiceOpen ? "Hide voice recorder" : "Use voice input"}
+          disabled={sending}
+          onClick={() => setVoiceOpen((prev) => !prev)}
           style={{
             width: 38,
             height: 38,
             borderRadius: 19,
             border: "none",
-            background: listening ? palette.accentSoft : "transparent",
-            color: listening ? palette.accent : palette.textMuted,
+            background: voiceOpen ? palette.accentSoft : "transparent",
+            color: voiceOpen ? palette.accent : palette.textMuted,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            cursor: speechSupported ? "pointer" : "default",
+            cursor: sending ? "default" : "pointer",
             flexShrink: 0,
-            opacity: speechSupported ? 1 : 0.45,
+            opacity: sending ? 0.45 : 1,
           }}
         >
           <NavIcon name="mic" size={18} />
@@ -329,6 +236,30 @@ export default function CoachComposer({
           <NavIcon name={sending ? "minus" : "send"} size={18} />
         </button>
       </div>
+
+      {voiceOpen ? (
+        <div
+          style={{
+            marginTop: 8,
+            borderRadius: 16,
+            border: `1px solid ${palette.border}`,
+            background: palette.surface,
+            overflow: "hidden",
+          }}
+        >
+          <VoicePromptRecorder
+            variant="docked"
+            mode="quest_prompt"
+            existingText={value}
+            disabled={sending}
+            getToken={getToken}
+            onApplyText={(next) => {
+              onChange(next);
+              window.setTimeout(() => textareaRef.current?.focus(), 40);
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useClerk } from "@clerk/nextjs";
 import { formatRelativeTime } from "../../lib/threads/format";
 import {
   detectDocKind,
@@ -14,8 +13,6 @@ import {
   CoachAction3DIcon,
   CoachDoc3DIcon,
   CoachNav3DIcon,
-  CoachProjectLogo,
-  type CoachNav3DVariant,
 } from "./Coach3DVisuals";
 
 export type CoachDocTab = "pinned" | "shared";
@@ -57,6 +54,8 @@ interface CoachNavigationShellProps {
   onSelectSharedDoc: (doc: ExploreResourcePost) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  desktopOpen?: boolean;
+  onSetDesktopOpen?: (open: boolean) => void;
 }
 
 export default function CoachNavigationShell({
@@ -72,13 +71,21 @@ export default function CoachNavigationShell({
   onSelectSharedDoc,
   mobileOpen,
   onCloseMobile,
+  desktopOpen,
+  onSetDesktopOpen,
 }: CoachNavigationShellProps) {
   const router = useRouter();
-  const { signOut } = useClerk();
   const drawerSearchRef = useRef<HTMLInputElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState(false);
+  const isExpanded = desktopOpen ?? internalExpanded;
+  const setIsExpanded = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved =
+      typeof next === "function" ? next(isExpanded) : next;
+    if (onSetDesktopOpen) onSetDesktopOpen(resolved);
+    else setInternalExpanded(resolved);
+  };
   const [drawerQuery, setDrawerQuery] = useState("");
   const [docTab, setDocTab] = useState<CoachDocTab>("pinned");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -87,13 +94,14 @@ export default function CoachNavigationShell({
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setIsExpanded(true);
+        if (onSetDesktopOpen) onSetDesktopOpen(true);
+        else setInternalExpanded(true);
         window.setTimeout(() => drawerSearchRef.current?.focus(), 60);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [onSetDesktopOpen]);
 
   const filteredPinned = useMemo(() => {
     const q = drawerQuery.trim().toLowerCase();
@@ -115,72 +123,6 @@ export default function CoachNavigationShell({
         doc.summary.toLowerCase().includes(q),
     );
   }, [sharedDocs, drawerQuery]);
-
-  const handleLogout = async () => {
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm("Are you sure you want to sign out?")
-    ) {
-      return;
-    }
-    await signOut({ redirectUrl: "/login" });
-  };
-
-  const railItems: {
-    id: string;
-    label: string;
-    variant: CoachNav3DVariant;
-    active?: boolean;
-    onClick: () => void;
-  }[] = [
-    {
-      id: "dashboard",
-      label: "Camp Dashboard",
-      variant: "dashboard",
-      onClick: () => router.push("/app"),
-    },
-    {
-      id: "coach",
-      label: "AI Coach",
-      variant: "chat",
-      active: true,
-      onClick: () => setIsExpanded((prev) => !prev),
-    },
-    {
-      id: "courses",
-      label: "All Courses",
-      variant: "book",
-      onClick: () => router.push("/app/quests/courses"),
-    },
-    {
-      id: "quests",
-      label: "Quests",
-      variant: "target",
-      onClick: () => router.push("/app/quests"),
-    },
-    {
-      id: "research",
-      label: "Deep Research Mode",
-      variant: "research",
-      onClick: () => {
-        onSelectMode(activeMode === "research" ? "default" : "research");
-      },
-    },
-    {
-      id: "image",
-      label: "Create Image Mode",
-      variant: "image",
-      onClick: () => {
-        onSelectMode(activeMode === "image" ? "default" : "image");
-      },
-    },
-    {
-      id: "peers",
-      label: "Explore Peers",
-      variant: "users",
-      onClick: () => router.push("/app/explore"),
-    },
-  ];
 
   const renderDrawerBody = (forMobile: boolean) => (
     <div
@@ -756,7 +698,7 @@ export default function CoachNavigationShell({
 
   return (
     <>
-      {/* Desktop Dual-Rail Navigation Shell (>= 1024px) */}
+      {/* Desktop Collapsible Coach Tools Drawer (>= 1024px) — collapsed by default */}
       <div
         className="coach-desktop-only"
         style={{
@@ -768,198 +710,6 @@ export default function CoachNavigationShell({
           zIndex: 30,
         }}
       >
-        <aside
-          aria-label="Coach primary navigation rail"
-          style={{
-            width: 66,
-            background: "#082A30",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "18px 0",
-            flexShrink: 0,
-            zIndex: 20,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 12,
-              width: "100%",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => router.push("/app")}
-              aria-label="Return to Camp Home"
-              className="quest-rail-btn"
-              style={{
-                border: "none",
-                background: "transparent",
-                padding: 0,
-                cursor: "pointer",
-                display: "flex",
-              }}
-            >
-              <CoachProjectLogo size={32} />
-              <span className="quest-rail-tooltip" aria-hidden="true">
-                Yuinx Home
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsExpanded((prev) => !prev)}
-              aria-label={isExpanded ? "Collapse Coach drawer" : "Expand Coach drawer"}
-              aria-expanded={isExpanded}
-              className="quest-rail-btn"
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 14,
-                border: isExpanded
-                  ? "1.5px solid #4BE1C8"
-                  : "1px solid rgba(255,255,255,0.14)",
-                background: isExpanded
-                  ? "rgba(75, 225, 200, 0.18)"
-                  : "rgba(255,255,255,0.06)",
-                boxShadow: isExpanded
-                  ? "0 0 18px rgba(75, 225, 200, 0.34)"
-                  : "none",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            >
-              <CoachNav3DIcon variant="grid-toggle" size={32} />
-              <span className="quest-rail-tooltip" aria-hidden="true">
-                {isExpanded ? "Collapse tools" : "Expand tools"}
-              </span>
-            </button>
-
-            <div
-              style={{
-                width: 28,
-                height: 1,
-                background: "rgba(255,255,255,0.12)",
-                margin: "2px 0",
-              }}
-            />
-
-            <nav
-              aria-label="Coach workspace shortcuts"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 8,
-                width: "100%",
-              }}
-            >
-              {railItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={item.onClick}
-                  aria-label={item.label}
-                  aria-current={item.active ? "page" : undefined}
-                  className="quest-rail-btn"
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: item.active ? 22 : 13,
-                    border: item.active
-                      ? "1.5px solid rgba(75,225,200,0.48)"
-                      : "1px solid transparent",
-                    background: item.active ? "#165056" : "transparent",
-                    boxShadow: item.active
-                      ? "0 0 0 4px rgba(75,225,200,0.12), inset 0 1px 0 rgba(255,255,255,0.2)"
-                      : "none",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    padding: 0,
-                  }}
-                >
-                  <CoachNav3DIcon
-                    variant={item.variant}
-                    active={Boolean(item.active)}
-                    size={21}
-                  />
-                  <span className="quest-rail-tooltip" aria-hidden="true">
-                    {item.label}
-                  </span>
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 8,
-              borderTop: "1px solid rgba(255,255,255,0.1)",
-              paddingTop: 10,
-              width: "100%",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => router.push("/app/tutor/settings")}
-              aria-label="Settings"
-              className="quest-rail-btn"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                border: "none",
-                background: "transparent",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-              }}
-            >
-              <CoachNav3DIcon variant="settings" size={20} />
-              <span className="quest-rail-tooltip" aria-hidden="true">
-                Settings
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              aria-label="Sign out"
-              className="quest-rail-btn"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                border: "none",
-                background: "transparent",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-              }}
-            >
-              <CoachNav3DIcon variant="logout" size={20} />
-              <span className="quest-rail-tooltip" aria-hidden="true">
-                Sign out
-              </span>
-            </button>
-          </div>
-        </aside>
-
-        {/* Collapsible Secondary Drawer — Collapsed by default (width: 0px) */}
         <aside
           aria-label="Coach tools and documents drawer"
           aria-hidden={!isExpanded}

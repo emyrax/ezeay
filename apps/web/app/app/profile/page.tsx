@@ -13,6 +13,10 @@ import ProfileStatCard from "../../../components/profile/ProfileStatCard";
 import ProfileTabs, {
   type ProfileTabItem,
 } from "../../../components/profile/ProfileTabs";
+import FolderCard from "../../../components/camp/FolderCard";
+import { CampHeaderIcon3D } from "../../../components/camp/CampIcons3D";
+import { useRegisterSidebarSubNav } from "../../../components/camp/SidebarSubNavContext";
+import { ProfileSubNavPanel } from "../../../components/camp/SidebarSubNavPanels";
 import { useProfile } from "../../../lib/profile";
 import { webApi } from "../../../lib/api";
 import { getAvatarUrl } from "../../../lib/dicebear";
@@ -152,6 +156,22 @@ export default function ProfilePage() {
 
   const openEditor = useCallback(() => setStartEditing(true), []);
 
+  useRegisterSidebarSubNav(
+    () => (
+      <ProfileSubNavPanel
+        activeTab={activeTab}
+        editing={startEditing}
+        onSelectTab={(idx) => {
+          setStartEditing(false);
+          setActiveTab(idx);
+        }}
+        onEditProfile={openEditor}
+      />
+    ),
+    [activeTab, startEditing, openEditor],
+    { variant: "dark" },
+  );
+
   const handlePickImage = useCallback(
     async (file: File) => {
       if (!profile) return;
@@ -239,7 +259,7 @@ export default function ProfilePage() {
       return;
     }
     try {
-      await signOut({ redirectUrl: "/login" });
+      await signOut({ redirectUrl: "/" });
     } catch (err) {
       console.error("[Profile] sign out failed:", err);
       setToast({
@@ -325,12 +345,60 @@ export default function ProfilePage() {
   return (
     <div
       style={{
-        ...page,
-        padding: isDesktop ? "24px 24px" : "16px 16px",
-        paddingBottom: tabBarInset + 24,
+        width: "100%",
+        minHeight: "100vh",
+        background: "#F4F6F6",
+        color: "#102024",
       }}
     >
-      <style>{`@keyframes yuinx-spin{to{transform:rotate(360deg)}}@keyframes yuinx-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
+      <div
+        style={{
+          ...page,
+          padding: isDesktop ? "24px 24px" : "16px 14px",
+          paddingBottom: tabBarInset + 24,
+        }}
+      >
+        <style>{`@keyframes yuinx-spin{to{transform:rotate(360deg)}}@keyframes yuinx-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
+
+        <FolderCard
+          notchWidth={210}
+          notchHeight={54}
+          surfaceColor="#DDE1DF"
+          style={{ padding: isDesktop ? 26 : 16 }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              marginBottom: 18,
+              paddingRight: 210,
+            }}
+          >
+            <CampHeaderIcon3D name="completion" size={30} />
+            <div>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: "#102024",
+                  letterSpacing: "-0.02em",
+                }}
+              >
+                Profile
+              </h2>
+              <p
+                style={{
+                  margin: "2px 0 0",
+                  fontSize: 12.5,
+                  color: "#52666A",
+                }}
+              >
+                Your learning identity, skills &amp; achievements
+              </p>
+            </div>
+          </div>
 
       {toast ? (
         <div
@@ -424,6 +492,8 @@ export default function ProfilePage() {
 
           {!isDesktop ? <ProfileSignOutCard onSignOut={handleSignOut} /> : null}
         </div>
+      </div>
+        </FolderCard>
       </div>
     </div>
   );

@@ -5,14 +5,14 @@ import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import NavIcon from "../../../components/app/NavIcon";
 import { Svg3DDefs, Search3DIcon } from "../../../components/quest/ThreeDSvgAssets";
-import DesktopDualNav, {
-  type QuestSubSection,
-} from "../../../components/quest/DesktopDualNav";
 import CenterQuestCanvas from "../../../components/quest/CenterQuestCanvas";
 import RightTelemetryRail from "../../../components/quest/RightTelemetryRail";
+import type { QuestSubSection } from "../../../components/quest/DesktopDualNav";
 import GenerateQuestModal, {
   type QuestDifficulty,
 } from "../../../components/quest/GenerateQuestModal";
+import { useRegisterSidebarSubNav } from "../../../components/camp/SidebarSubNavContext";
+import { QuestSubNavPanel } from "../../../components/camp/SidebarSubNavPanels";
 import type { HackathonItem } from "../../../components/quest/questData";
 import { useProfile } from "../../../lib/profile";
 import { friendlyError, webApi, type ApiUserProfile } from "../../../lib/api";
@@ -379,12 +379,6 @@ export default function QuestsPage() {
     }
   };
 
-  const handleSubSectionSelect = (section: QuestSubSection) => {
-    setActiveSubSection(section);
-    if (section === "My Overview") setActiveFilter("all");
-    else if (section === "Favorites") setActiveFilter("favourites");
-  };
-
   const globalResults = useMemo(() => {
     const q = globalQuery.trim().toLowerCase();
     return courses
@@ -404,6 +398,27 @@ export default function QuestsPage() {
     ? formatOrdinal(communityOverview.me.rank)
     : `Lv ${profile?.gamingLevel ?? 1}`;
 
+  useRegisterSidebarSubNav(
+    () => (
+      <QuestSubNavPanel
+        activeSection={activeSubSection}
+        onSelectSection={(section) => {
+          setActiveSubSection(section);
+          if (section === "My Overview") setActiveFilter("all");
+          else if (section === "Favorites") setActiveFilter("favourites");
+          else if (section === "AI Chat") router.push("/app/coach");
+          else if (section === "Mock Interview") router.push("/app/tutor/quiz");
+          else if (section === "Achievements") router.push("/app/profile");
+          else if (section === "Challenges") router.push("/app/explore");
+          else if (section === "Notifications") setQuestLogOpen(true);
+        }}
+        onOpenUpgrade={() => setUpgradeOpen(true)}
+      />
+    ),
+    [activeSubSection, router],
+    { variant: "dark" },
+  );
+
   return (
     <div style={{ width: "100%" }}>
       <style>{`@keyframes yuinx-spin{to{transform:rotate(360deg)}}@keyframes yuinx-pulse{0%,100%{opacity:.45}50%{opacity:.9}}.quest-lift{transition:transform .18s ease, box-shadow .18s ease}.quest-lift:hover{transform:translateY(-2px)}@media (prefers-reduced-motion: reduce){.quest-lift{transition:none}.quest-lift:hover{transform:none}}`}</style>
@@ -411,13 +426,6 @@ export default function QuestsPage() {
       {/* Unified 3D Folder-Tab Dashboard across all screen sizes */}
       <div className="quest-workspace-shell">
         <Svg3DDefs />
-
-        <DesktopDualNav
-          activeSubSection={activeSubSection}
-          onSelectSubSection={handleSubSectionSelect}
-          onOpenQuestLog={() => setQuestLogOpen(true)}
-          onOpenUpgrade={() => setUpgradeOpen(true)}
-        />
 
         <CenterQuestCanvas
           firstName={firstName}

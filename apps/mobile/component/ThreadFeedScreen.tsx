@@ -43,6 +43,7 @@ import MascotStage from "./mascot/MascotStage";
 import ProfileCardModal from "./ProfileCardModal";
 import ResourceUploadSheet from "./ResourceUploadSheet";
 import StatsLeftRail from "./stats/StatsLeftRail";
+import { MobileBadge3DIcon } from "./ui3d/Mobile3DSvg";
 import StatsRightRail from "./stats/StatsRightRail";
 import SubtopicThreadCard from "./SubtopicThreadCard";
 import ThreadQuizModal from "./ThreadQuizModal";
@@ -218,10 +219,13 @@ export default function ThreadFeedScreen({
     <View
       style={[
         styles.root,
-        { backgroundColor: colors.bg, paddingTop: insets.top },
+        {
+          backgroundColor: isExplore ? "#F4F6F6" : colors.bg,
+          paddingTop: insets.top,
+        },
       ]}
     >
-      {showAnalytics || showThreadsLeftRail ? (
+      {!isExplore && (showAnalytics || showThreadsLeftRail) ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <View style={[styles.ambientGlow, styles.ambientGlowOne]} />
           <View style={[styles.ambientGlow, styles.ambientGlowTwo]} />
@@ -257,7 +261,8 @@ export default function ThreadFeedScreen({
             showAnalytics && styles.feedColumnTwoColumn,
             {
               maxWidth: feedMaxWidth,
-              borderColor: colors.border,
+              borderColor: isExplore ? "#D7E0DD" : colors.border,
+              backgroundColor: isExplore ? "#F4F6F6" : undefined,
             },
           ]}
         >
@@ -265,7 +270,8 @@ export default function ThreadFeedScreen({
             style={[
               styles.header,
               {
-                borderBottomColor: colors.border,
+                backgroundColor: isExplore ? "#FFFFFF" : "transparent",
+                borderBottomColor: isExplore ? "#D7E0DD" : colors.border,
                 paddingHorizontal: contentInset,
                 gap: chrome.headerGap,
                 paddingTop: collapsed ? chrome.headerPadTopCollapsed : chrome.headerPadTop,
@@ -276,22 +282,30 @@ export default function ThreadFeedScreen({
             ]}
           >
             <View style={styles.headerText}>
-              <Text
-                style={[
-                  styles.title,
-                  {
-                    color: colors.text,
-                    fontSize: collapsed ? chrome.titleCollapsed : chrome.titleSize,
-                  },
-                ]}
-              >
-                {isExplore ? "Explore" : "Uinx"}
-              </Text>
+              <View style={isExplore ? styles.exploreTitleRow : undefined}>
+                {isExplore ? (
+                  <MobileBadge3DIcon kind="explore" size={24} />
+                ) : null}
+                <Text
+                  style={[
+                    styles.title,
+                    {
+                      color: isExplore ? "#102024" : colors.text,
+                      fontSize: collapsed ? chrome.titleCollapsed : chrome.titleSize,
+                    },
+                  ]}
+                >
+                  {isExplore ? "Explore" : "Uinx"}
+                </Text>
+              </View>
               {!collapsed && chrome.showSubtitle ? (
                 <Text
                   style={[
                     styles.subtitle,
-                    { color: colors.textSecondary, fontSize: chrome.subtitleSize },
+                    {
+                      color: isExplore ? "#52666A" : colors.textSecondary,
+                      fontSize: chrome.subtitleSize,
+                    },
                   ]}
                   numberOfLines={1}
                 >
@@ -305,17 +319,35 @@ export default function ThreadFeedScreen({
               onPress={() => setUploadVisible(true)}
               style={[
                 styles.composeBtn,
-                {
-                  backgroundColor: colors.primary,
-                  width: chrome.composeSize,
-                  height: chrome.composeSize,
-                  borderRadius: chrome.composeSize / 2,
-                },
+                isExplore
+                  ? {
+                      backgroundColor: "#062D30",
+                      borderWidth: 1,
+                      borderColor: "#156E74",
+                      height: chrome.composeSize,
+                      paddingHorizontal: 14,
+                      borderRadius: chrome.composeSize / 2,
+                      flexDirection: "row",
+                      gap: 6,
+                    }
+                  : {
+                      backgroundColor: colors.primary,
+                      width: chrome.composeSize,
+                      height: chrome.composeSize,
+                      borderRadius: chrome.composeSize / 2,
+                    },
               ]}
               accessibilityRole="button"
               accessibilityLabel="Share a resource"
             >
-              <Ionicons name="add" size={chrome.composeIcon} color="#FFFFFF" />
+              {isExplore ? (
+                <>
+                  <MobileBadge3DIcon kind="plus" size={16} />
+                  <Text style={styles.composeShareText}>Share</Text>
+                </>
+              ) : (
+                <Ionicons name="add" size={chrome.composeIcon} color="#FFFFFF" />
+              )}
             </Pressable>
           </View>
 
@@ -790,6 +822,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerText: { flex: 1, minWidth: 0 },
+  exploreTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   title: {
     fontFamily: safeFont,
     fontWeight: "800",
@@ -803,6 +840,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
+  },
+  composeShareText: {
+    color: "#FFFFFF",
+    fontFamily: safeFont,
+    fontSize: 13,
+    fontWeight: "700",
   },
   filterRow: {
     flexDirection: "row",

@@ -123,7 +123,7 @@ export default function DesktopDualNav({
     ) {
       return;
     }
-    await signOut({ redirectUrl: "/login" });
+    await signOut({ redirectUrl: "/" });
   };
 
   return (

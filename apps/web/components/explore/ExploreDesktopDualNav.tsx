@@ -103,7 +103,7 @@ export default function ExploreDesktopDualNav({
     ) {
       return;
     }
-    await signOut({ redirectUrl: "/login" });
+    await signOut({ redirectUrl: "/" });
   };
 
   return (
