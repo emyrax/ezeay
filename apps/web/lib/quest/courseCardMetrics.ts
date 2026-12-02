@@ -17,6 +17,13 @@ export function normalizeProgress(value: number | undefined | null): number {
   return Math.max(0, Math.min(1, normalized));
 }
 
+export function courseCtaLabel(progress: number | undefined | null): string {
+  const pct = Math.round(normalizeProgress(progress) * 100);
+  if (pct <= 0) return "Start Now";
+  if (pct >= 100) return "Review course";
+  return "Resume";
+}
+
 export function courseRating(course: Pick<Course, "id">): number {
   const hash = hashString(`rating:${course.id}`);
   return Math.round((4.3 + (hash % 8) / 10) * 10) / 10;

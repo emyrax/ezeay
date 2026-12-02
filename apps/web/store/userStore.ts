@@ -50,7 +50,10 @@ export const useUserStore = create<UserState>((set, get) => ({
       );
       return true;
     } catch (err) {
-      console.error("[UserStore] addRewards failed:", err);
+      console.warn(
+        "[UserStore] addRewards failed:",
+        err instanceof Error ? err.message : String(err),
+      );
       set({ profile });
       return false;
     }
@@ -61,7 +64,10 @@ export const useUserStore = create<UserState>((set, get) => ({
       const profile = await webApi.getUser(uid, token);
       set({ profile, xpVersion: get().xpVersion + 1 });
     } catch (err) {
-      console.error("[UserStore] refreshProfile failed:", err);
+      console.warn(
+        "[UserStore] refreshProfile failed:",
+        err instanceof Error ? err.message : String(err),
+      );
     }
   },
 }));

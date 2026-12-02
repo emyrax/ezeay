@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  courseCtaLabel,
   courseRating,
   courseReviewCount,
   courseTimeLeft,
   normalizeProgress,
 } from "./courseCardMetrics";
+
+test("courseCtaLabel shows Start Now at 0, Resume while in progress, Review course at 100%", () => {
+  assert.equal(courseCtaLabel(undefined), "Start Now");
+  assert.equal(courseCtaLabel(0), "Start Now");
+  assert.equal(courseCtaLabel(0.25), "Resume");
+  assert.equal(courseCtaLabel(45), "Resume");
+  assert.equal(courseCtaLabel(1), "Review course");
+  assert.equal(courseCtaLabel(100), "Review course");
+});
 
 test("normalizeProgress handles 0-1 and 0-100 scales", () => {
   assert.equal(normalizeProgress(undefined), 0);

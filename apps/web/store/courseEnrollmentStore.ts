@@ -20,6 +20,17 @@ interface EnrollmentStore {
     courseId: string,
     getToken: () => Promise<string | null>,
   ) => Promise<{ success: boolean; error?: string }>;
+  updateProgress: (
+    enrollmentId: string,
+    currentChapter: number,
+    progress: number,
+    progressDetails: string,
+    getToken: () => Promise<string | null>,
+  ) => Promise<void>;
+  complete: (
+    enrollmentId: string,
+    getToken: () => Promise<string | null>,
+  ) => Promise<void>;
   unenroll: (
     enrollmentId: string,
     getToken: () => Promise<string | null>,
@@ -54,7 +65,10 @@ export const useEnrollmentStore = create<EnrollmentStore>((set, get) => ({
         set({ enrollments: result, loaded: true, loading: false, error: null });
         return;
       } catch (err) {
-        console.error("[EnrollmentStore] API fetch failed:", err);
+        console.warn(
+          "[EnrollmentStore] API fetch failed:",
+          err instanceof Error ? err.message : String(err),
+        );
       }
     }
 
@@ -89,6 +103,70 @@ export const useEnrollmentStore = create<EnrollmentStore>((set, get) => ({
     } catch (err) {
       console.error("[EnrollmentStore] enroll failed:", err);
       return { success: false, error: "Failed to enroll." };
+    }
+  },
+
+  updateProgress: async (
+    enrollmentId,
+    currentChapter,
+    progress,
+    progressDetails,
+    getToken,
+  ) => {
+    const now = new Date().toISOString();
+    const updated = get().enrollments.map((e) =>
+      e.id === enrollmentId
+        ? {
+            ...e,
+            currentChapter,
+            progress,
+            progressDetails,
+            lastAccessedAt: now,
+          }
+        : e,
+    );
+    writeJSON(ENROLLMENT_STORAGE_KEY, updated);
+    set({ enrollments: updated });
+
+    try {
+      const token = await getToken();
+      if (!token) return;
+      await webApi.updateEnrollment(
+        enrollmentId,
+        { currentChapter, progress, progressDetails },
+        token,
+      );
+    } catch (err) {
+      console.warn(
+        "[EnrollmentStore] updateProgress deferred (saved locally):",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  },
+
+  complete: async (enrollmentId, getToken) => {
+    const now = new Date().toISOString();
+    const updated = get().enrollments.map((e) =>
+      e.id === enrollmentId
+        ? { ...e, isCompleted: true, progress: 100, lastAccessedAt: now }
+        : e,
+    );
+    writeJSON(ENROLLMENT_STORAGE_KEY, updated);
+    set({ enrollments: updated });
+
+    try {
+      const token = await getToken();
+      if (!token) return;
+      await webApi.updateEnrollment(
+        enrollmentId,
+        { isCompleted: true, progress: 100 },
+        token,
+      );
+    } catch (err) {
+      console.warn(
+        "[EnrollmentStore] complete deferred (saved locally):",
+        err instanceof Error ? err.message : String(err),
+      );
     }
   },
 

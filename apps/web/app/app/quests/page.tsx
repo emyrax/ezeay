@@ -4,38 +4,48 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import NavIcon from "../../../components/app/NavIcon";
-import QuestGlyph3D from "../../../components/quest/QuestGlyph3D";
-import { iconTile3D } from "../../../components/quest/questVisuals";
-import QuestSidebar from "../../../components/quest/QuestSidebar";
-import QuestRightRail, {
-  ProfileSummary,
-  WeeklyStreak,
-  SpecialChallenges,
-} from "../../../components/quest/QuestRightRail";
-import QuestOverviewCard from "../../../components/quests/QuestOverviewCard";
-import {
-  CourseResumeCarousel,
-  HackathonCarousel,
-} from "../../../components/quest/QuestCarousels";
-import { QUEST_LAYOUT } from "../../../components/quest/questData";
+import { Svg3DDefs, Search3DIcon } from "../../../components/quest/ThreeDSvgAssets";
+import DesktopDualNav, {
+  type QuestSubSection,
+} from "../../../components/quest/DesktopDualNav";
+import CenterQuestCanvas from "../../../components/quest/CenterQuestCanvas";
+import RightTelemetryRail from "../../../components/quest/RightTelemetryRail";
+import GenerateQuestModal, {
+  type QuestDifficulty,
+} from "../../../components/quest/GenerateQuestModal";
+import type { HackathonItem } from "../../../components/quest/questData";
 import { useProfile } from "../../../lib/profile";
 import { friendlyError, webApi, type ApiUserProfile } from "../../../lib/api";
-import { normalizeProgress } from "../../../lib/quest/courseCardMetrics";
-import { useThemeColors } from "../../../hooks/useTheme";
-import { useResponsive } from "../../../hooks/useResponsive";
-import { useTabBarInset } from "../../../hooks/useTabBarInset";
+import { resolveCourseProgress } from "../../../lib/course/chapterProgress";
 import { useCourseStore } from "../../../store/courseStore";
 import { useEnrollmentStore } from "../../../store/courseEnrollmentStore";
+import { useProgressStore } from "../../../store/courseProgressStore";
+import { useStatsStore } from "../../../store/statsStore";
+import { useCheckInStore } from "../../../store/checkInStore";
+import { useCommunityStore } from "../../../store/communityStore";
 import type { Course } from "../../../types/course";
 import type { GenerateCourseInput } from "../../../types/courseGeneration";
-
-const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"] as const;
 
 function normalizeCategory(value: string): string {
   return value
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+}
+
+function formatOrdinal(rank: number): string {
+  const mod100 = rank % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${rank}th`;
+  switch (rank % 10) {
+    case 1:
+      return `${rank}st`;
+    case 2:
+      return `${rank}nd`;
+    case 3:
+      return `${rank}rd`;
+    default:
+      return `${rank}th`;
+  }
 }
 
 function buildLearnerContext(profile: ApiUserProfile): string | undefined {
@@ -56,9 +66,6 @@ export default function QuestsPage() {
   const { getToken } = useAuth();
   const router = useRouter();
   const { profile, save } = useProfile();
-  const theme = useThemeColors();
-  const { width } = useResponsive();
-  const tabBarInset = useTabBarInset(98);
 
   const courses = useCourseStore((s) => s.courses);
   const courseError = useCourseStore((s) => s.error);
@@ -74,25 +81,66 @@ export default function QuestsPage() {
   const getEnrollmentForCourse = useEnrollmentStore(
     (s) => s.getEnrollmentForCourse,
   );
+  const progressLoaded = useProgressStore((s) => s.loaded);
+  const loadProgress = useProgressStore((s) => s.loadProgress);
+  const loadProgressFromDetails = useProgressStore(
+    (s) => s.loadProgressFromDetails,
+  );
+  const passedQuizzes = useProgressStore((s) => s.passedQuizzes);
+
+  const days = useStatsStore((s) => s.days);
+  const loadDays = useStatsStore((s) => s.loadDays);
+  const currentStreak = useCheckInStore((s) => s.currentStreak);
+  const lastCheckInDate = useCheckInStore((s) => s.lastCheckInDate);
+  const loadCheckIn = useCheckInStore((s) => s.load);
+  const communityOverview = useCommunityStore((s) => s.overview);
+  const fetchCommunity = useCommunityStore((s) => s.fetch);
 
   const [searchText, setSearchText] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [activeSubSection, setActiveSubSection] =
+    useState<QuestSubSection>("My Overview");
   const [createOpen, setCreateOpen] = useState(false);
-
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
-  const [difficulty, setDifficulty] = useState<string>("Beginner");
-  const [personalised, setPersonalised] = useState(true);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState("");
+  const [questLogOpen, setQuestLogOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [activeHackathon, setActiveHackathon] = useState<HackathonItem | null>(
+    null,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const attemptedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
+    if (!progressLoaded) loadProgress();
+  }, [progressLoaded, loadProgress]);
+
+  useEffect(() => {
+    for (const enrollment of enrollments) {
+      if (enrollment.progressDetails) {
+        loadProgressFromDetails(enrollment.courseId, enrollment.progressDetails);
+      }
+    }
+  }, [enrollments, loadProgressFromDetails]);
+
+  useEffect(() => {
     if (!profile) return;
     fetchCourses(profile.uid, getToken);
     fetchEnrollments(profile.uid, getToken);
-  }, [profile, getToken, fetchCourses, fetchEnrollments]);
+    loadDays(profile.uid, getToken);
+    loadCheckIn(profile.uid, getToken);
+    fetchCommunity(getToken).catch(() => {});
+  }, [
+    profile,
+    getToken,
+    fetchCourses,
+    fetchEnrollments,
+    loadDays,
+    loadCheckIn,
+    fetchCommunity,
+  ]);
 
   useEffect(() => {
     if (!profile || enrollments.length === 0) return;
@@ -120,6 +168,25 @@ export default function QuestsPage() {
       cancelled = true;
     };
   }, [profile, enrollments, courses, getToken, upsertCourse]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+          event.preventDefault();
+          setGlobalQuery("");
+          setGlobalSearchOpen(true);
+        }
+      } else if (event.key === "Escape") {
+        setGlobalSearchOpen(false);
+        setQuestLogOpen(false);
+        setUpgradeOpen(false);
+        setActiveHackathon(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const userId = profile?.uid ?? "";
   const interests = useMemo(() => profile?.interests ?? [], [profile]);
@@ -153,11 +220,11 @@ export default function QuestsPage() {
     let completed = 0;
     for (const course of all) {
       const enrollment = getEnrollmentForCourse(course.id);
-      if (enrollment?.isCompleted) {
+      const progress = resolveCourseProgress(course, enrollment, passedQuizzes);
+      if (enrollment?.isCompleted || progress >= 1) {
         completed += 1;
         continue;
       }
-      const progress = enrollment?.progress ?? course.progress ?? 0;
       if (progress > 0) inProgress += 1;
     }
     return {
@@ -166,7 +233,13 @@ export default function QuestsPage() {
       completed,
       gems: profile?.coins ?? 0,
     };
-  }, [userCourses, enrolledCourses, getEnrollmentForCourse, profile?.coins]);
+  }, [
+    userCourses,
+    enrolledCourses,
+    getEnrollmentForCourse,
+    passedQuizzes,
+    profile?.coins,
+  ]);
 
   const filterOptions = useMemo(
     () => [
@@ -201,30 +274,60 @@ export default function QuestsPage() {
     });
   }, [userCourses, searchText, activeFilter, getEnrollmentForCourse]);
 
-  const isEnrolledFilter = activeFilter === "enrolled";
-  const showEnrolledSection =
-    (activeFilter === "all" || isEnrolledFilter) &&
-    (enrolledCourses.length > 0 || isEnrolledFilter);
+  const desktopCourses = useMemo(() => {
+    const term = searchText.trim().toLowerCase();
+    const filteredEnrolled = enrolledCourses.filter((course) => {
+      const matchesSearch =
+        !term ||
+        course.title.toLowerCase().includes(term) ||
+        course.description.toLowerCase().includes(term) ||
+        course.category.toLowerCase().includes(term);
+      const matchesFavourite =
+        activeFilter !== "favourites" || course.favorite === true;
+      const matchesInterest =
+        activeFilter === "all" ||
+        activeFilter === "enrolled" ||
+        activeFilter === "favourites" ||
+        normalizeCategory(course.category) === normalizeCategory(activeFilter);
+      return matchesSearch && matchesFavourite && matchesInterest;
+    });
+
+    if (activeFilter === "enrolled") {
+      return filteredEnrolled;
+    }
+
+    const seen = new Set(filteredCourses.map((c) => c.id));
+    return [
+      ...filteredCourses,
+      ...filteredEnrolled.filter((c) => !seen.has(c.id)),
+    ];
+  }, [filteredCourses, enrolledCourses, searchText, activeFilter]);
 
   const getCourseProgress = (course: Course) =>
-    normalizeProgress(
-      getEnrollmentForCourse(course.id)?.progress ?? course.progress,
+    resolveCourseProgress(
+      course,
+      getEnrollmentForCourse(course.id),
+      passedQuizzes,
     );
 
   const openCreate = () => {
     setFormError(null);
-    if (!category && interests.length > 0) setCategory(interests[0]);
     setCreateOpen(true);
   };
 
-  const handleCreate = async () => {
+  const handleCreate = async (payload: {
+    prompt: string;
+    category: string;
+    difficulty: QuestDifficulty;
+    personalised: boolean;
+  }) => {
     if (!profile) return;
-    const trimmed = description.trim();
+    const trimmed = payload.prompt.trim();
+    const resolvedCategory = payload.category.trim();
     if (trimmed.length < 10) {
       setFormError("Describe what you want to learn in at least 10 characters.");
       return;
     }
-    const resolvedCategory = category.trim();
     if (!resolvedCategory) {
       setFormError("Add a category or interest name.");
       return;
@@ -247,16 +350,15 @@ export default function QuestsPage() {
       title: trimmed.split("\n")[0].slice(0, 50),
       description: trimmed,
       category: resolvedCategory,
-      difficulty,
+      difficulty: payload.difficulty,
       creatorName: profile.displayName ?? undefined,
       creatorAvatar: profile.photoURL ?? undefined,
       learningGoals: profile.learningGoals,
-      personalizationContext: personalised
+      personalizationContext: payload.personalised
         ? buildLearnerContext(profile)
         : undefined,
     };
 
-    setDescription("");
     setSearchText("");
     setActiveFilter("all");
     setCreateOpen(false);
@@ -277,449 +379,243 @@ export default function QuestsPage() {
     }
   };
 
-  const wide = width >= 768;
-  const isDesktop = width >= 1280;
-  const isTablet = width >= 768 && width < 1280;
-  const isPhone = width < 768;
+  const handleSubSectionSelect = (section: QuestSubSection) => {
+    setActiveSubSection(section);
+    if (section === "My Overview") setActiveFilter("all");
+    else if (section === "Favorites") setActiveFilter("favourites");
+  };
+
+  const globalResults = useMemo(() => {
+    const q = globalQuery.trim().toLowerCase();
+    return courses
+      .filter((c) => !c.id.startsWith("generating_"))
+      .filter(
+        (c) =>
+          !q ||
+          c.title.toLowerCase().includes(q) ||
+          c.category.toLowerCase().includes(q),
+      )
+      .slice(0, 7);
+  }, [courses, globalQuery]);
+
+  const firstName =
+    (profile?.displayName?.trim() || "Scholar").split(/\s+/)[0] || "Scholar";
+  const rankLabel = communityOverview?.me?.rank
+    ? formatOrdinal(communityOverview.me.rank)
+    : `Lv ${profile?.gamingLevel ?? 1}`;
 
   return (
-    <div
-      style={{
-        width: "100%",
-        padding: isPhone ? "14px 14px" : "18px 20px",
-        paddingBottom: tabBarInset + 24,
-      }}
-    >
+    <div style={{ width: "100%" }}>
       <style>{`@keyframes yuinx-spin{to{transform:rotate(360deg)}}@keyframes yuinx-pulse{0%,100%{opacity:.45}50%{opacity:.9}}.quest-lift{transition:transform .18s ease, box-shadow .18s ease}.quest-lift:hover{transform:translateY(-2px)}@media (prefers-reduced-motion: reduce){.quest-lift{transition:none}.quest-lift:hover{transform:none}}`}</style>
 
-      <div
-        style={{
-          display: isDesktop ? "grid" : "flex",
-          gridTemplateColumns: isDesktop
-            ? `${QUEST_LAYOUT.sidebarWidth}px minmax(0,1fr) ${QUEST_LAYOUT.rightRailWidth}px`
-            : undefined,
-          flexDirection: isPhone ? "column" : "row",
-          alignItems: "flex-start",
-          gap: 18,
-          maxWidth: 1480,
-          margin: "0 auto",
-        }}
-      >
-        {!isPhone ? <QuestSidebar compact={isTablet} /> : null}
+      {/* Unified 3D Folder-Tab Dashboard across all screen sizes */}
+      <div className="quest-workspace-shell">
+        <Svg3DDefs />
 
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-          }}
-        >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 16,
-          marginBottom: 18,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={iconTile3D(theme.accent, theme.primary, wide ? 52 : 46, 16)}>
-            <QuestGlyph3D name="compass" size={wide ? 30 : 26} />
-          </div>
-          <div>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: 1.2,
-                textTransform: "uppercase",
-                color: theme.textMuted,
-              }}
-            >
-              Quest log
-            </div>
-            <h1
-              style={{
-                margin: "4px 0 0",
-                fontSize: wide ? 30 : 25,
-                fontWeight: 800,
-                letterSpacing: -0.8,
-                color: theme.text,
-              }}
-            >
-              My AI Quests
-            </h1>
-            <p style={{ margin: "6px 0 0", fontSize: 13, color: theme.textSecondary }}>
-              Build a learning path around what you&apos;re curious about.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-          <span
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 12px",
-              borderRadius: 99,
-              border: `1px solid ${theme.border}`,
-              background: theme.surface,
-              backgroundImage: `linear-gradient(180deg, #F59E0B14, transparent)`,
-              fontSize: 12,
-              fontWeight: 800,
-              color: "#F59E0B",
-              boxShadow: "0 8px 20px -14px #F59E0B99, inset 0 1px 0 rgba(255,255,255,0.08)",
-            }}
-          >
-            <QuestGlyph3D name="gem" size={17} />
-            {profile?.coins ?? 0}
-          </span>
-          <button
-            type="button"
-            onClick={openCreate}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "9px 14px",
-              borderRadius: 14,
-              border: "none",
-              background: `linear-gradient(135deg,${theme.tabActive},${theme.accent})`,
-              color: "#FFFFFF",
-              fontSize: 12.5,
-              fontWeight: 800,
-              cursor: "pointer",
-              boxShadow: `0 10px 22px ${theme.primary}44, inset 0 1px 0 rgba(255,255,255,0.35)`,
-            }}
-          >
-            <NavIcon name="plus" size={15} color="#FFFFFF" strokeWidth={2.2} />
-            New quest
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          borderRadius: 22,
-          border: `1px solid ${theme.border}`,
-          background: theme.surface,
-          backgroundImage: `radial-gradient(120% 140% at 0% 0%, ${theme.primary}1F 0%, transparent 55%), radial-gradient(120% 160% at 100% 100%, ${theme.accent}18 0%, transparent 60%)`,
-          boxShadow: `0 14px 34px ${theme.shadow}14, inset 0 1px 0 rgba(255,255,255,0.06)`,
-          padding: wide ? "20px 24px" : 18,
-          marginBottom: 22,
-          display: "flex",
-          flexWrap: wide ? "nowrap" : "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
-          <div
-            style={{
-              width: 46,
-              height: 46,
-              borderRadius: 15,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: `linear-gradient(145deg, ${theme.accent}, ${theme.primary})`,
-              boxShadow: `0 8px 20px ${theme.primary}55, inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -6px 12px rgba(0,0,0,0.18)`,
-            }}
-          >
-            <QuestGlyph3D name="spark" size={26} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: theme.text }}>
-              Start something new
-            </div>
-            <p
-              style={{
-                margin: "3px 0 0",
-                fontSize: 12,
-                color: theme.textSecondary,
-                lineHeight: 1.5,
-                maxWidth: 460,
-              }}
-            >
-              Tell the AI what you want to master. It builds chapters, lessons,
-              quizzes, and rewards around your goal.
-            </p>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flexShrink: 0 }}>
-          <button
-            type="button"
-            onClick={openCreate}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "10px 16px",
-              borderRadius: 12,
-              border: "none",
-              background: `linear-gradient(180deg, ${theme.accent}, ${theme.primary})`,
-              color: "#FFFFFF",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: `0 8px 18px ${theme.primary}44, inset 0 1px 0 rgba(255,255,255,0.35)`,
-            }}
-          >
-            <NavIcon name="sparkles" size={14} color="#FFFFFF" />
-            Generate a quest
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/app/explore")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "10px 16px",
-              borderRadius: 12,
-              border: `1px solid ${theme.border}`,
-              background: theme.surfaceAlt,
-              color: theme.textSecondary,
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
-            }}
-          >
-            <NavIcon name="explore" size={14} color={theme.textSecondary} />
-            Join a quest
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginBottom: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div
-          style={{
-            flex: "1 1 220px",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "9px 12px",
-            borderRadius: 13,
-            border: `1px solid ${theme.border}`,
-            background: theme.surface,
-          }}
-        >
-          <NavIcon name="explore" size={15} color={theme.textMuted} />
-          <input
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Search your quests"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              border: "none",
-              outline: "none",
-              background: "transparent",
-              color: theme.text,
-              fontSize: 13,
-            }}
-          />
-          {searchText ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setSearchText("")}
-              style={{
-                border: "none",
-                background: "transparent",
-                color: theme.textMuted,
-                cursor: "pointer",
-                display: "flex",
-                padding: 0,
-              }}
-            >
-              <NavIcon name="close" size={14} color={theme.textMuted} />
-            </button>
-          ) : null}
-        </div>
-
-        <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
-          {filterOptions.map((option) => {
-            const active = activeFilter === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setActiveFilter(option.value)}
-                style={{
-                  border: `1px solid ${active ? theme.tabActive : theme.border}`,
-                  background: active ? theme.tabActive : theme.surface,
-                  color: active ? "#FFFFFF" : theme.textSecondary,
-                  borderRadius: 99,
-                  padding: "7px 12px",
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {courseError ? (
-        <div
-          style={{
-            marginBottom: 12,
-            padding: "10px 12px",
-            borderRadius: 12,
-            border: `1px solid ${theme.danger}`,
-            color: theme.danger,
-            fontSize: 12,
-          }}
-        >
-          {courseError}
-        </div>
-      ) : null}
-
-      {!isEnrolledFilter ? (
-        <CourseResumeCarousel
-          title="Your Courses"
-          courses={filteredCourses}
-          getProgress={getCourseProgress}
-          onOpen={(course) => router.push(`/app/course/${course.id}`)}
-          onPin={(course) => void togglePin(course.id, getToken)}
-          onFavorite={(course) => void toggleFavorite(course.id, getToken)}
-          onDelete={(course) => void handleDelete(course)}
-          emptyLabel={
-            searchText || activeFilter !== "all"
-              ? "No quests match that filter yet."
-              : "No quests yet. Generate your first one to get started."
-          }
+        <DesktopDualNav
+          activeSubSection={activeSubSection}
+          onSelectSubSection={handleSubSectionSelect}
+          onOpenQuestLog={() => setQuestLogOpen(true)}
+          onOpenUpgrade={() => setUpgradeOpen(true)}
         />
-      ) : null}
 
-      {showEnrolledSection ? (
-        <CourseResumeCarousel
-          title="Enrolled"
-          courses={enrolledCourses}
-          getProgress={getCourseProgress}
-          onOpen={(course) => router.push(`/app/course/${course.id}`)}
-          emptyLabel="No enrolled quests yet — courses you join from Explore show up here."
-        />
-      ) : null}
-
-      <HackathonCarousel />
-
-      {isPhone ? (
-        <>
-          <ProfileSummary />
-          <WeeklyStreak />
-          <QuestOverviewCard
-            total={questStats.total}
-            inProgress={questStats.inProgress}
-            completed={questStats.completed}
-            gems={questStats.gems}
-          />
-          <SpecialChallenges />
-        </>
-      ) : null}
-
-      {isTablet ? (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 14,
+        <CenterQuestCanvas
+          firstName={firstName}
+          credits={profile?.coins ?? 0}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          activeFilter={activeFilter}
+          onFilterChange={setActiveFilter}
+          filterOptions={filterOptions}
+          courses={desktopCourses}
+          getCourseProgress={getCourseProgress}
+          courseError={courseError}
+          onOpenCreate={openCreate}
+          onOpenSearchModal={() => {
+            setGlobalQuery("");
+            setGlobalSearchOpen(true);
           }}
-        >
-          <ProfileSummary />
-          <WeeklyStreak />
-          <QuestOverviewCard
-            total={questStats.total}
-            inProgress={questStats.inProgress}
-            completed={questStats.completed}
-            gems={questStats.gems}
-          />
-          <SpecialChallenges />
-        </div>
-      ) : null}
-        </div>
+          onOpenCourse={(course) => router.push(`/app/course/${course.id}`)}
+          onPinCourse={(course) => void togglePin(course.id, getToken)}
+          onFavoriteCourse={(course) => void toggleFavorite(course.id, getToken)}
+          onDeleteCourse={(course) => void handleDelete(course)}
+          onApplyHackathon={(item) => setActiveHackathon(item)}
+        />
 
-        {isDesktop ? (
-          <QuestRightRail
-            inProgress={questStats.inProgress}
-            completed={questStats.completed}
-            total={questStats.total}
-            gems={questStats.gems}
+        {profile ? (
+          <RightTelemetryRail
+            profile={profile}
+            days={days}
+            lastCheckInDate={lastCheckInDate}
+            currentStreak={currentStreak}
+            monthlyGoals={questStats.completed || questStats.total}
+            rankLabel={rankLabel}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            onOpenQuestLog={() => setQuestLogOpen(true)}
           />
         ) : null}
       </div>
 
-      {createOpen ? (
+      {/* Global Search Modal */}
+      {globalSearchOpen ? (
         <div
           role="dialog"
           aria-modal="true"
-          onClick={() => setCreateOpen(false)}
+          aria-label="Global quest search"
+          onClick={() => setGlobalSearchOpen(false)}
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 90,
-            background: "rgba(3,10,24,0.66)",
+            zIndex: 100,
+            background: "rgba(8, 42, 48, 0.45)",
+            backdropFilter: "blur(4px)",
             display: "flex",
-            alignItems: "center",
+            alignItems: "flex-start",
             justifyContent: "center",
-            padding: 16,
-            overflowY: "auto",
+            padding: "88px 16px 24px",
           }}
         >
           <div
-            onClick={(event) => event.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: 520,
-              borderRadius: 24,
-              border: `1px solid ${theme.border}`,
-              background: theme.surface,
-              padding: 22,
-              boxShadow: "0 24px 60px rgba(2,10,26,0.5)",
+              maxWidth: 500,
+              borderRadius: 20,
+              background: "#FFFFFF",
+              border: "1px solid #D8E2E0",
+              boxShadow: "0 24px 60px rgba(4, 24, 28, 0.28)",
+              overflow: "hidden",
             }}
           >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "space-between",
-                marginBottom: 6,
+                gap: 10,
+                padding: "14px 16px",
+                borderBottom: "1px solid #E7ECEB",
               }}
             >
-              <div style={{ fontSize: 18, fontWeight: 800, color: theme.text }}>
-                Generate a quest
-              </div>
+              <Search3DIcon size={17} />
+              <input
+                autoFocus
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder="Search quests, topics, or courses..."
+                style={{
+                  flex: 1,
+                  border: "none",
+                  outline: "none",
+                  fontSize: 14,
+                  color: "#102024",
+                  background: "transparent",
+                }}
+              />
               <button
                 type="button"
-                aria-label="Close"
-                onClick={() => setCreateOpen(false)}
+                aria-label="Close global search"
+                onClick={() => setGlobalSearchOpen(false)}
                 style={{
                   border: "none",
-                  background: theme.surfaceAlt,
-                  color: theme.textSecondary,
+                  background: "#F4F6F6",
+                  width: 28,
+                  height: 28,
+                  borderRadius: 8,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <NavIcon name="close" size={14} color="#5E7175" />
+              </button>
+            </div>
+            <div style={{ maxHeight: 320, overflowY: "auto", padding: 8 }}>
+              {globalResults.length === 0 ? (
+                <div style={{ padding: "24px 12px", textAlign: "center", fontSize: 13, color: "#5E7175" }}>
+                  No matching quests found.
+                </div>
+              ) : (
+                globalResults.map((course) => (
+                  <button
+                    key={course.id}
+                    type="button"
+                    onClick={() => {
+                      setGlobalSearchOpen(false);
+                      router.push(`/app/course/${course.id}`);
+                    }}
+                    style={{
+                      width: "100%",
+                      border: "none",
+                      background: "transparent",
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      textAlign: "left",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: "#102024" }}>
+                        {course.title}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: "#5E7175", marginTop: 2 }}>
+                        {course.category} · {course.difficulty}
+                      </div>
+                    </div>
+                    <NavIcon name="chevron-right" size={14} color="#5E7175" />
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Quest Log Activity Modal */}
+      {questLogOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quest Log"
+          onClick={() => setQuestLogOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            background: "rgba(8, 42, 48, 0.45)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              borderRadius: 22,
+              background: "#FFFFFF",
+              padding: 22,
+              boxShadow: "0 24px 60px rgba(4, 24, 28, 0.28)",
+              color: "#102024",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Quest Log</h3>
+              <button
+                type="button"
+                aria-label="Close Quest Log"
+                onClick={() => setQuestLogOpen(false)}
+                style={{
+                  border: "none",
+                  background: "#F4F6F6",
                   width: 30,
                   height: 30,
                   borderRadius: 10,
@@ -729,174 +625,208 @@ export default function QuestsPage() {
                   justifyContent: "center",
                 }}
               >
-                <NavIcon name="close" size={15} color={theme.textSecondary} />
+                <NavIcon name="close" size={14} color="#5E7175" />
               </button>
             </div>
-            <p style={{ margin: "0 0 16px", fontSize: 12, color: theme.textMuted, lineHeight: 1.5 }}>
-              Describe your goal. The AI builds the chapters and lessons for you.
-            </p>
-
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textSecondary, marginBottom: 6 }}>
-              What do you want to learn?
-            </label>
-            <textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              rows={4}
-              placeholder="e.g. Understand how neural networks learn, from perceptrons to backpropagation"
-              style={{
-                width: "100%",
-                resize: "vertical",
-                borderRadius: 14,
-                border: `1px solid ${theme.border}`,
-                background: theme.surfaceAlt,
-                color: theme.text,
-                padding: "11px 12px",
-                fontSize: 13,
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-            />
-
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textSecondary, margin: "14px 0 6px" }}>
-              Category
-            </label>
-            <input
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              placeholder="e.g. Machine Learning"
-              style={{
-                width: "100%",
-                borderRadius: 12,
-                border: `1px solid ${theme.border}`,
-                background: theme.surfaceAlt,
-                color: theme.text,
-                padding: "10px 12px",
-                fontSize: 13,
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-            />
-            {interests.length > 0 ? (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                {interests.slice(0, 8).map((interest) => (
-                  <button
-                    key={interest}
-                    type="button"
-                    onClick={() => setCategory(interest)}
-                    style={{
-                      border: `1px solid ${category === interest ? theme.tabActive : theme.border}`,
-                      background: category === interest ? theme.tabActive : "transparent",
-                      color: category === interest ? "#FFFFFF" : theme.textMuted,
-                      borderRadius: 99,
-                      padding: "4px 9px",
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {interest}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textSecondary, margin: "14px 0 6px" }}>
-              Difficulty
-            </label>
-            <div style={{ display: "flex", gap: 6 }}>
-              {DIFFICULTIES.map((option) => {
-                const active = difficulty === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setDifficulty(option)}
-                    style={{
-                      flex: 1,
-                      padding: "8px 10px",
-                      borderRadius: 11,
-                      border: `1px solid ${active ? theme.tabActive : theme.border}`,
-                      background: active ? theme.tabActive : "transparent",
-                      color: active ? "#FFFFFF" : theme.textSecondary,
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
-
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 9,
-                marginTop: 16,
-                cursor: "pointer",
-                fontSize: 12,
-                color: theme.textSecondary,
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={personalised}
-                onChange={(event) => setPersonalised(event.target.checked)}
-                style={{ width: 16, height: 16, accentColor: theme.tabActive }}
-              />
-              Personalise using my profile, interests, and goals
-            </label>
-
-            {formError ? (
-              <div style={{ marginTop: 12, fontSize: 12, color: theme.danger }}>
-                {formError}
-              </div>
-            ) : null}
-
-            <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                style={{
-                  flex: 1,
-                  padding: "11px 14px",
-                  borderRadius: 14,
-                  border: `1px solid ${theme.border}`,
-                  background: "transparent",
-                  color: theme.textSecondary,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleCreate}
-                disabled={submitting}
-                style={{
-                  flex: 1.4,
-                  padding: "11px 14px",
-                  borderRadius: 14,
-                  border: "none",
-                  background: `linear-gradient(135deg,${theme.tabActive},${theme.accent})`,
-                  color: "#FFFFFF",
-                  fontSize: 12.5,
-                  fontWeight: 800,
-                  cursor: submitting ? "default" : "pointer",
-                  opacity: submitting ? 0.7 : 1,
-                }}
-              >
-                {submitting ? "Starting…" : "Generate quest"}
-              </button>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {[
+                { label: "Total Quests", value: questStats.total },
+                { label: "In Progress", value: questStats.inProgress },
+                { label: "Completed", value: questStats.completed },
+                { label: "Credits", value: questStats.gems },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  style={{
+                    borderRadius: 14,
+                    padding: 14,
+                    background: "#F4F6F6",
+                    border: "1px solid #D8E2E0",
+                  }}
+                >
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#0F6E73" }}>
+                    {item.value}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: "#5E7175", marginTop: 2 }}>
+                    {item.label}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       ) : null}
+
+      {/* Upgrade Pro Modal */}
+      {upgradeOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Yuinx Premium"
+          onClick={() => setUpgradeOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            background: "rgba(8, 42, 48, 0.5)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              borderRadius: 22,
+              background: "#0D343B",
+              color: "#FFFFFF",
+              padding: 24,
+              boxShadow: "0 24px 60px rgba(4, 24, 28, 0.35)",
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Yuinx Pro</h3>
+              <button
+                type="button"
+                aria-label="Close upgrade modal"
+                onClick={() => setUpgradeOpen(false)}
+                style={{
+                  border: "none",
+                  background: "rgba(255,255,255,0.1)",
+                  width: 30,
+                  height: 30,
+                  borderRadius: 10,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <NavIcon name="close" size={14} color="#FFFFFF" />
+              </button>
+            </div>
+            <p style={{ margin: "0 0 16px", fontSize: 13, lineHeight: 1.5, color: "rgba(255,255,255,0.8)" }}>
+              Unlock unlimited AI quest generation, deeper mock interviews, and priority tutor sessions.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setUpgradeOpen(false);
+                router.push("/app/profile");
+              }}
+              style={{
+                width: "100%",
+                border: "none",
+                borderRadius: 12,
+                padding: "11px 16px",
+                background: "#1CA39E",
+                color: "#FFFFFF",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Manage plan in Profile
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Hackathon Apply Modal */}
+      {activeHackathon ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeHackathon.title}
+          onClick={() => setActiveHackathon(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            background: "rgba(8, 42, 48, 0.45)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              borderRadius: 22,
+              background: "#FFFFFF",
+              color: "#102024",
+              padding: 22,
+              boxShadow: "0 24px 60px rgba(4, 24, 28, 0.25)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{activeHackathon.title}</h3>
+              <button
+                type="button"
+                aria-label="Close hackathon details"
+                onClick={() => setActiveHackathon(null)}
+                style={{
+                  border: "none",
+                  background: "#F4F6F6",
+                  width: 28,
+                  height: 28,
+                  borderRadius: 8,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <NavIcon name="close" size={14} color="#5E7175" />
+              </button>
+            </div>
+            <p style={{ margin: "0 0 16px", fontSize: 13, color: "#5E7175", lineHeight: 1.5 }}>
+              {activeHackathon.scopeLabel} · {activeHackathon.timeLeft}. Explore community study teams and challenge threads to prepare.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveHackathon(null);
+                router.push("/app/explore");
+              }}
+              style={{
+                width: "100%",
+                border: "none",
+                borderRadius: 12,
+                padding: "11px 16px",
+                background: "#0F6E73",
+                color: "#FFFFFF",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Join via Explore
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Generate Quest 3D Folder-Tab Modal */}
+      <GenerateQuestModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        userSubjects={profile?.subjects ?? []}
+        userInterests={interests}
+        submitting={submitting}
+        error={formError}
+        getToken={getToken}
+        onSubmit={handleCreate}
+      />
     </div>
   );
 }

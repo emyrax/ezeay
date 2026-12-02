@@ -46,6 +46,15 @@ import LessonExplainSheet from "../../../../../component/lesson/LessonExplainShe
 import LessonNarrationCard from "../../../../../component/lesson/LessonNarrationCard";
 import LessonProgress from "../../../../../component/lesson/LessonProgress";
 import LessonTheater from "../../../../../component/lesson/LessonTheater";
+import ChapterKnowledgeQuizModal from "../../../../../component/lesson/ChapterKnowledgeQuizModal";
+import ChapterCelebrationOverlay from "../../../../../component/lesson/ChapterCelebrationOverlay";
+import type { MixedQuizGradeResult } from "@yuinx/core";
+import { useCourseStore } from "../../../../../store/courseStore";
+import { useEnrollmentStore } from "../../../../../store/courseEnrollmentStore";
+import { useProgressStore } from "../../../../../store/courseProgressStore";
+import { useStatsStore } from "../../../../../store/statsStore";
+import { useChapterProductionStore } from "../../../../../store/chapterProductionStore";
+import type { Chapter } from "../../../../../types/chapter";
 import type {
   LessonExplainAction,
   LessonScript,
@@ -118,7 +127,7 @@ export default function LessonScreen() {
   const router = useRouter();
   const theme = useThemeColors();
   const motion = useLessonMotion();
-  const { getToken } = useAuth();
+  const { user, profile, getToken } = useAuth();
   const chapterIdx = parseIndex(chapterIndex);
   const subtopicIdx = parseIndex(subtopicIndex);
   const hasValidParams =
@@ -165,6 +174,32 @@ export default function LessonScreen() {
   const [explainText, setExplainText] = useState<string | null>(null);
   const [explainLoading, setExplainLoading] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
+  const [quizVisible, setQuizVisible] = useState(false);
+  const [celebrationGrade, setCelebrationGrade] =
+    useState<MixedQuizGradeResult | null>(null);
+  const course = useCourseStore((s) => s.getCourseById(courseId ?? ""));
+  const enrollment = useEnrollmentStore((s) =>
+    s.enrollments.find((e) => e.courseId === (courseId ?? "")),
+  );
+  const enroll = useEnrollmentStore((s) => s.enroll);
+  const updateEnrollmentProgress = useEnrollmentStore((s) => s.updateProgress);
+  const batchMarkCompleted = useProgressStore((s) => s.batchMarkCompleted);
+  const recordQuizAttempt = useProgressStore((s) => s.recordQuizAttempt);
+  const recordQuizScore = useProgressStore((s) => s.recordQuizScore);
+  const isQuizPassed = useProgressStore((s) => s.isQuizPassed);
+  const getProgressDetails = useProgressStore((s) => s.getProgressDetails);
+  const getCompletionPercent = useProgressStore((s) => s.getCompletionPercent);
+  const recordActivity = useStatsStore((s) => s.recordActivity);
+  const prefetchUpcoming = useChapterProductionStore((s) => s.prefetchUpcoming);
+  const parsedChapters = useMemo(() => {
+    const raw = course?.chapters;
+    if (!raw) return [] as Chapter[];
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === "string") {
+      try { return JSON.parse(raw) as Chapter[]; } catch { return [] as Chapter[]; }
+    }
+    return [] as Chapter[];
+  }, [course?.chapters]);
 
   const slides = lesson?.slides ?? [];
   const total = slides.length;
@@ -310,6 +345,18 @@ export default function LessonScreen() {
       active = false;
     };
   }, [courseId, chapterIdx, subtopicIdx, hasValidParams, reloadKey, getToken]);
+
+  useEffect(() => {
+    if (!lesson || !courseId || parsedChapters.length === 0) return;
+    void prefetchUpcoming({
+      courseId,
+      chapters: parsedChapters,
+      currentChapterIndex: chapterIdx,
+      currentSubtopicIndex: subtopicIdx,
+      getToken,
+      limit: 2,
+    });
+  }, [lesson, courseId, parsedChapters, chapterIdx, subtopicIdx, getToken, prefetchUpcoming]);
 
   const goToSlide = useCallback(
     (index: number, autoPlay: boolean) => {
@@ -521,6 +568,77 @@ export default function LessonScreen() {
     }
     goToSlide(currentIndex + 1, false);
   }, [currentSlide, canAdvance, isLast, currentIndex, goToSlide, player]);
+
+  const handleQuizPassed = useCallback(
+    async (result: MixedQuizGradeResult) => {
+      if (!courseId || chapterIdx < 0 || subtopicIdx < 0) return;
+      await recordQuizAttempt(courseId, chapterIdx, subtopicIdx);
+      await recordQuizScore(courseId, chapterIdx, subtopicIdx, result.scorePct);
+      await batchMarkCompleted(courseId, chapterIdx, subtopicIdx);
+      setCelebrationGrade(result);
+      void Haptics.notificationAsync(
+        Haptics.NotificationFeedbackType.Success,
+      ).catch(() => undefined);
+
+      const uid = profile?.uid ?? user?.uid;
+      try {
+        if (uid) {
+          await recordActivity(uid, getToken, 1);
+        }
+        let targetEnrollment = enrollment;
+        if (!targetEnrollment && uid) {
+          await enroll(uid, courseId, getToken);
+          targetEnrollment = useEnrollmentStore
+            .getState()
+            .enrollments.find((e) => e.courseId === courseId);
+        }
+        if (targetEnrollment) {
+          const totalSubtopics = parsedChapters.reduce(
+            (sum, ch) => sum + (ch.subtopics?.length ?? 0),
+            0,
+          );
+          const chSubCount = parsedChapters[chapterIdx]?.subtopics?.length ?? 1;
+          const chapterDone = Array.from({ length: chSubCount }).every(
+            (_, si) => si === subtopicIdx || isQuizPassed(courseId, chapterIdx, si),
+          );
+          const nextChapterIdx =
+            chapterDone && chapterIdx + 1 < parsedChapters.length
+              ? chapterIdx + 1
+              : chapterIdx;
+          const pct = getCompletionPercent(courseId, totalSubtopics);
+          const details = getProgressDetails(courseId);
+          await updateEnrollmentProgress(
+            targetEnrollment.id,
+            nextChapterIdx,
+            pct,
+            details,
+            getToken,
+          );
+        }
+      } catch {
+        // Local progress and celebration are saved; enrollment sync retries later.
+      }
+    },
+    [
+      courseId,
+      chapterIdx,
+      subtopicIdx,
+      recordQuizAttempt,
+      recordQuizScore,
+      batchMarkCompleted,
+      profile?.uid,
+      user?.uid,
+      recordActivity,
+      getToken,
+      enrollment,
+      enroll,
+      parsedChapters,
+      isQuizPassed,
+      getCompletionPercent,
+      getProgressDetails,
+      updateEnrollmentProgress,
+    ],
+  );
 
   const handleCheckpointSolved = useCallback(() => {
     if (!currentSlide) return;
@@ -785,6 +903,19 @@ export default function LessonScreen() {
               Still curious?
             </Text>
             <View style={styles.explainRow}>
+              <TouchableOpacity
+                style={[
+                  styles.explainChip,
+                  { backgroundColor: theme.primary + "16", borderColor: theme.primary + "55" },
+                ]}
+                onPress={() => setQuizVisible(true)}
+                accessibilityRole="button"
+              >
+                <Ionicons name="trophy-outline" size={15} color={theme.primary} />
+                <Text style={[styles.explainChipText, { color: theme.primary }]}>
+                  Test Knowledge · Generate Quiz
+                </Text>
+              </TouchableOpacity>
               {EXPLAIN_ACTIONS.map((entry) => (
                 <TouchableOpacity
                   key={entry.id}
@@ -820,6 +951,15 @@ export default function LessonScreen() {
             <LessonCompleteCard
               total={total}
               preset={motion}
+              chapterTitle={
+                parsedChapters[chapterIdx]?.title ?? `Chapter ${chapterIdx + 1}`
+              }
+              quizPassed={
+                hasValidParams
+                  ? isQuizPassed(courseId ?? "", chapterIdx, subtopicIdx)
+                  : false
+              }
+              onTestKnowledge={() => setQuizVisible(true)}
               onReplay={handleReplayLesson}
               onDone={handleClose}
             />
@@ -937,6 +1077,85 @@ export default function LessonScreen() {
           onRetry={handleExplainRetry}
           onClose={handleCloseExplain}
         />
+        {hasValidParams ? (
+          <ChapterKnowledgeQuizModal
+            visible={quizVisible}
+            courseId={courseId ?? ""}
+            chapterIndex={chapterIdx}
+            subtopicIndex={subtopicIdx}
+            chapterTitle={parsedChapters[chapterIdx]?.title ?? `Chapter ${chapterIdx + 1}`}
+            getToken={getToken}
+            onClose={() => setQuizVisible(false)}
+            onQuizPassed={(result) => void handleQuizPassed(result)}
+          />
+        ) : null}
+        {hasValidParams
+          ? (() => {
+              const cid = courseId ?? "";
+              const currentCh = parsedChapters[chapterIdx];
+              const chSubCount = currentCh?.subtopics?.length ?? 1;
+              const chapterDone = Array.from({ length: chSubCount }).every(
+                (_, si) => isQuizPassed(cid, chapterIdx, si),
+              );
+              const hasNextSub = subtopicIdx + 1 < chSubCount;
+              const chaptersListing = parsedChapters.map((ch, idx) => {
+                const count = Math.max(1, ch.subtopics?.length ?? 1);
+                const done = Array.from({ length: count }).every((_, si) =>
+                  isQuizPassed(cid, idx, si),
+                );
+                return {
+                  index: idx,
+                  title: ch.title ?? `Chapter ${idx + 1}`,
+                  completed: done,
+                  isCurrent: idx === chapterIdx,
+                };
+              });
+              const xpEarned = Math.max(
+                40,
+                Math.round((celebrationGrade?.scorePct ?? 80) * 1.5),
+              );
+              return (
+                <ChapterCelebrationOverlay
+                  visible={celebrationGrade !== null}
+                  grade={celebrationGrade}
+                  chapterIndex={chapterIdx}
+                  chapterTitle={
+                    currentCh?.title ?? `Chapter ${chapterIdx + 1}`
+                  }
+                  chapterCompleted={chapterDone}
+                  hasNextSubtopic={hasNextSub}
+                  xpEarned={xpEarned}
+                  chaptersListing={chaptersListing}
+                  onGoToSavannahMap={() => {
+                    setCelebrationGrade(null);
+                    setQuizVisible(false);
+                    router.replace({
+                      pathname: "/(course)/[courseId]/chapters",
+                      params: { courseId: cid },
+                    } as unknown as Href);
+                  }}
+                  onNextLesson={
+                    hasNextSub
+                      ? () => {
+                          setCelebrationGrade(null);
+                          setQuizVisible(false);
+                          router.replace({
+                            pathname:
+                              "/(course)/[courseId]/lesson/[chapterIndex]/[subtopicIndex]",
+                            params: {
+                              courseId: cid,
+                              chapterIndex: String(chapterIdx),
+                              subtopicIndex: String(subtopicIdx + 1),
+                            },
+                          } as unknown as Href);
+                        }
+                      : undefined
+                  }
+                  onReviewFeedback={() => setCelebrationGrade(null)}
+                />
+              );
+            })()
+          : null}
       </SafeAreaView>
     </ErrorBoundary>
   );

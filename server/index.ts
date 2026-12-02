@@ -8,6 +8,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import crypto from "crypto";
 import { verifyToken } from "@clerk/backend";
@@ -16,6 +17,14 @@ import { eq, and, or, inArray, gte, desc, asc, isNull, isNotNull, ne, ilike, sql
 import type { SQL } from "drizzle-orm";
 import { initGemini, generateCourseContent, generateJsonContent, generateQuizQuestions, generateDailyBounties, generateThumbnailImage, generateTextWithFile, generateEmbedding, generateLessonScript, generateSpeech, TTS_MODEL, TTS_VOICE } from "../lib/gemini";
 import { normalizeQuizQuestions } from "../lib/quiz/normalize";
+import {
+  finalizeMixedQuizGrade,
+  gradeObjectiveQuizQuestion,
+  normalizeMixedQuizQuestions,
+  type MixedQuizAnswer,
+  type MixedQuizGradeItem,
+  type MixedQuizQuestion,
+} from "../packages/core/src/chapterQuiz";
 import type { GeminiBounty } from "../lib/gemini";
 import { AI_MODEL_DEFAULT, getModelOption, isModelAllowed, parseModelRef } from "../lib/providers/modelRegistry";
 import { providerKeyStatus, initAiEngine, getGemini } from "./ai/text";
@@ -105,7 +114,10 @@ import type {
   LessonStatus,
 } from "../types/lesson";
 
-const SERVER_LOG_FILE = process.env.SERVER_LOG_FILE ?? path.join(process.cwd(), "server.log");
+const isVercel = process.env.VERCEL === "1";
+const SERVER_LOG_FILE =
+  process.env.SERVER_LOG_FILE ??
+  path.join(isVercel ? os.tmpdir() : process.cwd(), "server.log");
 
 function formatLogArg(value: unknown): string {
   if (value instanceof Error) {
@@ -169,6 +181,7 @@ const CORS_ORIGINS = (process.env.CORS_ORIGINS ?? "")
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
+const allowVercelPreviews = process.env.ALLOW_VERCEL_PREVIEWS === "true";
 const allowedOrigins: string[] = [
   ...new Set([
     ...(isProd ? [] : DEV_ORIGINS),
@@ -179,7 +192,21 @@ const allowedOrigins: string[] = [
 ];
 app.use(
   cors({
-    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, false);
+        return;
+      }
+      if (
+        allowedOrigins.includes(origin) ||
+        (allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) ||
+        (!isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))
+      ) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: [
       "Content-Type",
@@ -223,7 +250,9 @@ function isLongRunningRoute(pathname: string): boolean {
   return (
     TIMEOUT_EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
     pathname.startsWith("/api/lessons/") ||
-    LESSON_GENERATE_PATH.test(pathname)
+    pathname.startsWith("/api/audio/") ||
+    LESSON_GENERATE_PATH.test(pathname) ||
+    pathname.includes("/knowledge-quiz")
   );
 }
 
@@ -274,6 +303,8 @@ const AI_ROUTES = [
   "/api/lessons/:id/audio",
   "/api/lessons/:id/explain",
   "/api/subtopics/quiz",
+  "/api/courses/:id/chapters/:chapterIndex/knowledge-quiz",
+  "/api/courses/:id/chapters/:chapterIndex/knowledge-quiz/grade",
   "/api/study/process",
   "/api/study/upload",
   "/api/study/rag-query",
@@ -282,6 +313,7 @@ const AI_ROUTES = [
   "/api/study/:id/cheatsheet",
   "/api/study/:id/flashcards/generate",
   "/api/audio/transcribe",
+  "/api/audio/voice-input",
   "/api/notes/ai",
   "/api/notes/ai/chat",
   "/api/schedule/suggest",
@@ -4283,6 +4315,228 @@ function attachEquationSvgs(draft: LessonScriptDraft): LessonScriptDraft {
   return { ...draft, slides };
 }
 
+function rowHasCompleteAudio(
+  row: typeof lessonScripts.$inferSelect,
+  script: LessonScriptDraft,
+): boolean {
+  if (script.slides.length === 0) return true;
+  if (row.status === "audio_ready" && Array.isArray(row.audio) && row.audio.length >= script.slides.length) {
+    return true;
+  }
+  const clips = new Map(
+    (Array.isArray(row.audio) ? row.audio : []).map((clip) => [clip.slideId, clip]),
+  );
+  return script.slides.every((slide) => !!clips.get(slide.id)?.url);
+}
+
+async function synthesizeAndSaveLessonAudio(
+  row: typeof lessonScripts.$inferSelect,
+  req: Request,
+): Promise<LessonScript> {
+  const script = readLessonScript(row);
+  if (script.slides.length === 0) {
+    const err = new Error("Lesson script is empty");
+    (err as { statusCode?: number }).statusCode = 422;
+    (err as { expose?: boolean }).expose = true;
+    throw err;
+  }
+
+  const cachedAudio = new Map(
+    (Array.isArray(row.audio) ? row.audio : []).map((clip) => [
+      clip.slideId,
+      clip,
+    ]),
+  );
+  const complete = script.slides.every(
+    (slide) => !!cachedAudio.get(slide.id)?.url,
+  );
+
+  if (complete) {
+    if (row.status !== "audio_ready") {
+      await db
+        .update(lessonScripts)
+        .set({ status: "audio_ready", updatedAt: new Date() })
+        .where(eq(lessonScripts.id, row.id));
+    }
+    return mapLessonRow({ ...row, status: "audio_ready" });
+  }
+
+  const { modelRef, apiKey } = aiRequestOptions(req);
+  const geminiKey = modelRef.startsWith("gemini::") ? apiKey : undefined;
+  const ai = getGemini(geminiKey);
+  const voice = row.voice || TTS_VOICE;
+  const clips: (LessonAudioClip | undefined)[] = script.slides.map((slide) => {
+    const cached = cachedAudio.get(slide.id);
+    return cached?.url ? cached : undefined;
+  });
+  const pending = script.slides
+    .map((slide, index) => ({ slide, index }))
+    .filter(({ index }) => !clips[index]);
+  let cursor = 0;
+  let failed = 0;
+
+  const worker = async () => {
+    while (cursor < pending.length) {
+      const current = pending[cursor];
+      cursor += 1;
+      if (!current) return;
+      const { slide, index } = current;
+
+      try {
+        const speech = await generateSpeechWithRetry(
+          ai,
+          slide.narration,
+          voice,
+        );
+        const wav = pcmToWav(speech.base64, {
+          sampleRate: pcmRateFromMime(speech.mimeType),
+        });
+        const uploadedUrl = await uploadToCloudinary(
+          wav.base64,
+          "audio/wav",
+          { resourceType: "video" },
+        );
+        clips[index] = {
+          slideId: slide.id,
+          url: lessonAudioDeliveryUrl(uploadedUrl),
+          durationMs: wav.durationMs,
+          mimeType: "audio/mpeg",
+        };
+      } catch (err) {
+        failed += 1;
+        console.warn(
+          `[Server] Lesson audio failed for ${row.id}/${slide.id}:`,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(3, pending.length) }, () => worker()),
+  );
+
+  const audio = clips.filter(
+    (clip): clip is LessonAudioClip => clip !== undefined,
+  );
+  const status: LessonStatus = failed === 0 ? "audio_ready" : "script_ready";
+  await db
+    .update(lessonScripts)
+    .set({ audio, status, updatedAt: new Date() })
+    .where(eq(lessonScripts.id, row.id));
+
+  const payload = mapLessonRow({ ...row, audio, status });
+  if (failed > 0) {
+    payload.audioError =
+      failed === script.slides.length
+        ? "Narration is unavailable right now. You can still read every slide."
+        : `Narration is unavailable for ${failed} of ${script.slides.length} slides.`;
+  }
+  return payload;
+}
+
+app.get("/api/courses/:id/lessons/status", async (req, res) => {
+  try {
+    const claims = await verifyClerkToken(req.headers.authorization);
+    const access = await getCourseAccess(req.params.id, claims.sub);
+    if (access.status === "not_found") {
+      res.status(404).json({ error: "Course not found", code: "course_not_found" });
+      return;
+    }
+    if (access.status === "forbidden") {
+      res.status(403).json({ error: "This course is private" });
+      return;
+    }
+
+    const rows = await db
+      .select()
+      .from(lessonScripts)
+      .where(eq(lessonScripts.courseId, access.course.id));
+
+    const byCoord = new Map<string, typeof rows[number]>();
+    for (const row of rows) {
+      byCoord.set(`${row.chapterIndex}:${row.subtopicIndex}`, row);
+    }
+
+    const parsedChapters = readCourseChapters(access.course.chapters);
+    const lessons: Array<{
+      chapterIndex: number;
+      subtopicIndex: number;
+      lessonId: string;
+      status: string;
+      hasScript: boolean;
+      hasAudio: boolean;
+      slideCount: number;
+      audioCount: number;
+    }> = [];
+    const chapters: Array<{
+      chapterIndex: number;
+      totalSubtopics: number;
+      scriptReadySubtopics: number;
+      audioReadySubtopics: number;
+      hasAllScripts: boolean;
+      hasAllAudio: boolean;
+      isReady: boolean;
+    }> = [];
+
+    for (let chIdx = 0; chIdx < parsedChapters.length; chIdx++) {
+      const ch = parsedChapters[chIdx];
+      const subtopics = ch?.subtopics ?? [];
+      let scriptReadySubtopics = 0;
+      let audioReadySubtopics = 0;
+
+      for (let subIdx = 0; subIdx < subtopics.length; subIdx++) {
+        const sub = subtopics[subIdx];
+        const row = byCoord.get(`${chIdx}:${subIdx}`);
+        if (!row || !sub) continue;
+        if (row.sourceHash !== lessonHash(access.course, ch, sub)) continue;
+        const script = readLessonScript(row);
+        const hasScript = script.slides.length > 0;
+        const hasAudio = hasScript && rowHasCompleteAudio(row, script);
+        if (hasScript) scriptReadySubtopics += 1;
+        if (hasAudio) audioReadySubtopics += 1;
+        lessons.push({
+          chapterIndex: chIdx,
+          subtopicIndex: subIdx,
+          lessonId: row.id,
+          status: hasAudio ? "audio_ready" : row.status,
+          hasScript,
+          hasAudio,
+          slideCount: script.slides.length,
+          audioCount: Array.isArray(row.audio) ? row.audio.filter((c) => !!c?.url).length : 0,
+        });
+      }
+
+      const totalSubtopics = subtopics.length;
+      const hasAllScripts =
+        totalSubtopics === 0 || scriptReadySubtopics >= totalSubtopics;
+      const hasAllAudio =
+        totalSubtopics === 0 || audioReadySubtopics >= totalSubtopics;
+      chapters.push({
+        chapterIndex: chIdx,
+        totalSubtopics,
+        scriptReadySubtopics,
+        audioReadySubtopics,
+        hasAllScripts,
+        hasAllAudio,
+        isReady: hasAllScripts && hasAllAudio,
+      });
+    }
+
+    res.json({
+      courseId: access.course.id,
+      lessons,
+      chapters,
+    });
+  } catch (err) {
+    if (isTokenError(err)) {
+      sendUnauthorized(res);
+      return;
+    }
+    sendRouteError(res, err, "[Server] GET lessons status failed");
+  }
+});
+
 app.get(
   "/api/courses/:id/lessons/:chapterIndex/:subtopicIndex",
   async (req, res) => {
@@ -4427,7 +4681,17 @@ app.post(
         )
         .limit(1);
 
+      const wantsAudio =
+        req.query.includeAudio === "1" ||
+        req.query.includeAudio === "true" ||
+        req.body?.includeAudio === true;
+
       if (existing && existing.sourceHash === sourceHash) {
+        if (wantsAudio && existing.status !== "audio_ready") {
+          const withAudio = await synthesizeAndSaveLessonAudio(existing, req);
+          res.json(withAudio);
+          return;
+        }
         res.json(mapLessonRow(existing));
         return;
       }
@@ -4481,6 +4745,12 @@ app.post(
           },
         })
         .returning();
+
+      if (wantsAudio) {
+        const withAudio = await synthesizeAndSaveLessonAudio(row, req);
+        res.status(existing ? 200 : 201).json(withAudio);
+        return;
+      }
 
       res.status(existing ? 200 : 201).json(mapLessonRow(row));
     } catch (err) {
@@ -4539,106 +4809,7 @@ app.post("/api/lessons/:id/audio", async (req, res) => {
       return;
     }
 
-    const script = readLessonScript(row);
-    if (script.slides.length === 0) {
-      res.status(422).json({ error: "Lesson script is empty" });
-      return;
-    }
-
-    const cachedAudio = new Map(
-      (Array.isArray(row.audio) ? row.audio : []).map((clip) => [
-        clip.slideId,
-        clip,
-      ]),
-    );
-    const complete = script.slides.every(
-      (slide) => !!cachedAudio.get(slide.id)?.url,
-    );
-
-    if (complete) {
-      if (row.status !== "audio_ready") {
-        await db
-          .update(lessonScripts)
-          .set({ status: "audio_ready", updatedAt: new Date() })
-          .where(eq(lessonScripts.id, row.id));
-      }
-      res.json(mapLessonRow({ ...row, status: "audio_ready" }));
-      return;
-    }
-
-    const { modelRef, apiKey } = aiRequestOptions(req);
-    const geminiKey = modelRef.startsWith("gemini::") ? apiKey : undefined;
-    const ai = getGemini(geminiKey);
-    const voice = row.voice || TTS_VOICE;
-    const clips: (LessonAudioClip | undefined)[] = script.slides.map(
-      (slide) => {
-        const cached = cachedAudio.get(slide.id);
-        return cached?.url ? cached : undefined;
-      },
-    );
-    const pending = script.slides
-      .map((slide, index) => ({ slide, index }))
-      .filter(({ index }) => !clips[index]);
-    let cursor = 0;
-    let failed = 0;
-
-    const worker = async () => {
-      while (cursor < pending.length) {
-        const current = pending[cursor];
-        cursor += 1;
-        if (!current) return;
-        const { slide, index } = current;
-
-        try {
-          const speech = await generateSpeechWithRetry(
-            ai,
-            slide.narration,
-            voice,
-          );
-          const wav = pcmToWav(speech.base64, {
-            sampleRate: pcmRateFromMime(speech.mimeType),
-          });
-          const uploadedUrl = await uploadToCloudinary(
-            wav.base64,
-            "audio/wav",
-            { resourceType: "video" },
-          );
-          clips[index] = {
-            slideId: slide.id,
-            url: lessonAudioDeliveryUrl(uploadedUrl),
-            durationMs: wav.durationMs,
-            mimeType: "audio/mpeg",
-          };
-        } catch (err) {
-          failed += 1;
-          console.warn(
-            `[Server] Lesson audio failed for ${row.id}/${slide.id}:`,
-            err instanceof Error ? err.message : err,
-          );
-        }
-      }
-    };
-
-    await Promise.all(
-      Array.from({ length: Math.min(3, pending.length) }, () => worker()),
-    );
-
-    const audio = clips.filter(
-      (clip): clip is LessonAudioClip => clip !== undefined,
-    );
-    const status: LessonStatus = failed === 0 ? "audio_ready" : "script_ready";
-    await db
-      .update(lessonScripts)
-      .set({ audio, status, updatedAt: new Date() })
-      .where(eq(lessonScripts.id, row.id));
-
-    const payload = mapLessonRow({ ...row, audio, status });
-    if (failed > 0) {
-      payload.audioError =
-        failed === script.slides.length
-          ? "Narration is unavailable right now. You can still read every slide."
-          : `Narration is unavailable for ${failed} of ${script.slides.length} slides.`;
-    }
+    const payload = await synthesizeAndSaveLessonAudio(row, req);
     res.json(payload);
   } catch (err) {
     if (isTokenError(err)) {
@@ -4781,6 +4952,324 @@ app.post("/api/subtopics/quiz", async (req, res) => {
     });
   } catch (err) {
     sendRouteError(res, err, "[Server] POST /api/subtopics/quiz failed");
+  }
+});
+
+app.post("/api/courses/:id/chapters/:chapterIndex/knowledge-quiz", async (req, res) => {
+  try {
+    const claims = await verifyClerkToken(req.headers.authorization);
+    const chapterIndex = parseLessonIndex(req.params.chapterIndex);
+    if (chapterIndex === null) {
+      res.status(400).json({ error: "Invalid chapter index" });
+      return;
+    }
+
+    const access = await getCourseAccess(req.params.id, claims.sub);
+    if (access.status === "not_found") {
+      res.status(404).json({ error: "Course not found" });
+      return;
+    }
+    if (access.status === "forbidden") {
+      res.status(403).json({ error: "This course is private" });
+      return;
+    }
+
+    const chapters = readCourseChapters(access.course.chapters);
+    const chapter = chapters[chapterIndex];
+    if (!chapter) {
+      res.status(404).json({ error: "Chapter not found" });
+      return;
+    }
+
+    const rawUpTo = Number(req.body?.upToSubtopicIndex);
+    const subtopics = chapter.subtopics ?? [];
+    const maxSubIdx =
+      Number.isInteger(rawUpTo) && rawUpTo >= 0 && rawUpTo < subtopics.length
+        ? rawUpTo
+        : Math.max(0, subtopics.length - 1);
+    const covered = subtopics.slice(0, maxSubIdx + 1);
+
+    const savedLessons = await db
+      .select()
+      .from(lessonScripts)
+      .where(
+        and(
+          eq(lessonScripts.courseId, access.course.id),
+          eq(lessonScripts.chapterIndex, chapterIndex),
+        ),
+      );
+    const savedBySub = new Map(savedLessons.map((l) => [l.subtopicIndex, l]));
+
+    const contextSections = covered
+      .map((sub, idx) => {
+        const lsn = savedBySub.get(idx);
+        const slideSummary = lsn
+          ? readLessonScript(lsn)
+              .slides.map((sl) => {
+                const label =
+                  sl.visual.kind === "title" || sl.visual.kind === "callout"
+                    ? sl.visual.text
+                    : sl.id;
+                return `  - ${label}: ${sl.narration.slice(0, 180)}`;
+              })
+              .join("\n")
+          : "";
+        return `### Subtopic ${idx + 1}: ${sub.title}\n${sub.content.slice(0, 900)}${slideSummary ? `\nLesson Slides:\n${slideSummary}` : ""}`;
+      })
+      .join("\n\n");
+
+    const questionCountRaw = Number(req.body?.count);
+    const questionCount =
+      Number.isInteger(questionCountRaw) && questionCountRaw >= 3 && questionCountRaw <= 5
+        ? questionCountRaw
+        : 4;
+
+    const prompt = `You are an expert tutor crafting a chapter mastery check for Yuinx.
+Course: "${access.course.title}" (${access.course.difficulty})
+Chapter ${chapterIndex + 1}: "${chapter.title}"
+Chapter Description: ${chapter.description}
+
+Covered material in this chapter:
+${contextSections}
+
+Create exactly ${questionCount} questions (between 3 and 5) testing understanding across the chapter concepts above.
+You MUST include a diverse mix of all three question types:
+1. "multiple_choice": single correct option from 4 choices ("options": string[4], "correctIndex": 0..3).
+2. "multi_select": listing / "select all that apply" from 4-5 choices where 2 or more options are correct ("options": string[4..5], "correctIndices": number[]).
+3. "subjective": open-ended short conceptual or practical application question ("sampleAnswer": clear reference answer, "explanation": grading rubric/key concepts).
+
+Respond ONLY with valid JSON matching:
+{
+  "questions": [
+    {
+      "id": "q_1",
+      "type": "multiple_choice" | "multi_select" | "subjective",
+      "prompt": "Question text",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctIndex": 0,
+      "correctIndices": [0, 2],
+      "sampleAnswer": "Expected key points for subjective answers",
+      "explanation": "Short rationale shown after grading"
+    }
+  ]
+}`;
+
+    const ai = aiRequestOptions(req);
+    const result = await generateJsonContent(ai.modelRef, prompt, ai.apiKey);
+    const questions = normalizeMixedQuizQuestions(result, {
+      minCount: 3,
+      maxCount: 5,
+    });
+
+    if (questions.length < 3) {
+      const err = new Error("Could not generate enough valid chapter quiz questions. Please try again.");
+      (err as { statusCode?: number }).statusCode = 422;
+      (err as { expose?: boolean }).expose = true;
+      throw err;
+    }
+
+    res.json({
+      courseId: access.course.id,
+      chapterIndex,
+      chapterTitle: chapter.title,
+      questions,
+    });
+  } catch (err) {
+    if (isTokenError(err)) {
+      sendUnauthorized(res);
+      return;
+    }
+    sendRouteError(res, err, "[Server] POST chapter knowledge-quiz failed");
+  }
+});
+
+app.post("/api/courses/:id/chapters/:chapterIndex/knowledge-quiz/grade", async (req, res) => {
+  try {
+    const claims = await verifyClerkToken(req.headers.authorization);
+    const chapterIndex = parseLessonIndex(req.params.chapterIndex);
+    if (chapterIndex === null) {
+      res.status(400).json({ error: "Invalid chapter index" });
+      return;
+    }
+
+    const access = await getCourseAccess(req.params.id, claims.sub);
+    if (access.status === "not_found") {
+      res.status(404).json({ error: "Course not found" });
+      return;
+    }
+    if (access.status === "forbidden") {
+      res.status(403).json({ error: "This course is private" });
+      return;
+    }
+
+    const chapters = readCourseChapters(access.course.chapters);
+    const chapter = chapters[chapterIndex];
+    if (!chapter) {
+      res.status(404).json({ error: "Chapter not found" });
+      return;
+    }
+
+    const rawQuestions = Array.isArray(req.body?.questions)
+      ? (req.body.questions as MixedQuizQuestion[])
+      : [];
+    const questions = normalizeMixedQuizQuestions(rawQuestions, {
+      minCount: 1,
+      maxCount: 5,
+    });
+    if (questions.length === 0) {
+      res.status(400).json({ error: "No valid quiz questions provided" });
+      return;
+    }
+
+    const rawAnswers = Array.isArray(req.body?.answers)
+      ? (req.body.answers as MixedQuizAnswer[])
+      : [];
+    const answerById = new Map(
+      rawAnswers
+        .filter((a) => typeof a?.questionId === "string")
+        .map((a) => [a.questionId, a]),
+    );
+
+    const gradedMap = new Map<string, MixedQuizGradeItem>();
+    const subjectiveToGrade: Array<{
+      question: MixedQuizQuestion;
+      userAnswer: string;
+    }> = [];
+
+    for (const q of questions) {
+      const ans = answerById.get(q.id);
+      if (q.type === "subjective") {
+        const userAnswer = typeof ans?.textAnswer === "string" ? ans.textAnswer.trim() : "";
+        if (!userAnswer) {
+          gradedMap.set(q.id, {
+            questionId: q.id,
+            type: "subjective",
+            isCorrect: false,
+            score: 0,
+            feedback: "No written response provided.",
+            expectedAnswer: q.sampleAnswer,
+          });
+        } else {
+          subjectiveToGrade.push({ question: q, userAnswer });
+        }
+      } else {
+        gradedMap.set(q.id, gradeObjectiveQuizQuestion(q, ans));
+      }
+    }
+
+    let summary: string | undefined;
+    if (subjectiveToGrade.length > 0) {
+      const gradingPrompt = `You are an encouraging, accurate grader for "${access.course.title}" — Chapter "${chapter.title}".
+Grade each student subjective answer fairly on accuracy and conceptual understanding (score 0.0 to 1.0; isCorrect = score >= 0.65).
+
+Items to grade:
+${subjectiveToGrade
+  .map(
+    ({ question, userAnswer }, idx) => `[${idx + 1}] questionId: "${question.id}"
+Prompt: ${question.prompt}
+Reference answer: ${question.sampleAnswer ?? question.explanation ?? ""}
+Student answer: ${userAnswer}`,
+  )
+  .join("\n\n")}
+
+Respond ONLY with JSON:
+{
+  "summary": "1 concise sentence summarizing performance",
+  "items": [
+    {
+      "questionId": "q_id",
+      "score": 0.85,
+      "isCorrect": true,
+      "feedback": "1-2 sentences praising what was right and noting anything missing."
+    }
+  ]
+}`;
+
+      try {
+        const ai = aiRequestOptions(req);
+        const gradedRaw = (await generateJsonContent(
+          ai.modelRef,
+          gradingPrompt,
+          ai.apiKey,
+        )) as {
+          summary?: string;
+          items?: Array<{
+            questionId?: string;
+            score?: number;
+            isCorrect?: boolean;
+            feedback?: string;
+          }>;
+        } | null;
+
+        if (typeof gradedRaw?.summary === "string" && gradedRaw.summary.trim()) {
+          summary = gradedRaw.summary.trim();
+        }
+        const aiItems = new Map(
+          (Array.isArray(gradedRaw?.items) ? gradedRaw.items : [])
+            .filter((item) => typeof item?.questionId === "string")
+            .map((item) => [item.questionId!, item]),
+        );
+
+        for (const { question } of subjectiveToGrade) {
+          const aiItem = aiItems.get(question.id);
+          const rawScore =
+            typeof aiItem?.score === "number" && Number.isFinite(aiItem.score)
+              ? Math.max(0, Math.min(1, aiItem.score))
+              : aiItem?.isCorrect
+                ? 1
+                : 0.4;
+          const isCorrect =
+            typeof aiItem?.isCorrect === "boolean"
+              ? aiItem.isCorrect
+              : rawScore >= 0.65;
+          gradedMap.set(question.id, {
+            questionId: question.id,
+            type: "subjective",
+            isCorrect,
+            score: Math.round(rawScore * 100) / 100,
+            feedback:
+              typeof aiItem?.feedback === "string" && aiItem.feedback.trim()
+                ? aiItem.feedback.trim()
+                : question.explanation || "Reviewed against chapter rubric.",
+            expectedAnswer: question.sampleAnswer,
+          });
+        }
+      } catch (err) {
+        console.warn("[Server] Subjective quiz AI grading fallback:", err);
+        for (const { question, userAnswer } of subjectiveToGrade) {
+          const looksSubstantive = userAnswer.length >= 20;
+          gradedMap.set(question.id, {
+            questionId: question.id,
+            type: "subjective",
+            isCorrect: looksSubstantive,
+            score: looksSubstantive ? 0.8 : 0.4,
+            feedback:
+              question.explanation ||
+              "Saved your response. Compare against the reference answer below.",
+            expectedAnswer: question.sampleAnswer,
+          });
+        }
+      }
+    }
+
+    const orderedResults = questions.map(
+      (q) =>
+        gradedMap.get(q.id) ?? {
+          questionId: q.id,
+          type: q.type,
+          isCorrect: false,
+          score: 0,
+          feedback: "Not graded.",
+        },
+    );
+
+    res.json(finalizeMixedQuizGrade(orderedResults, summary));
+  } catch (err) {
+    if (isTokenError(err)) {
+      sendUnauthorized(res);
+      return;
+    }
+    sendRouteError(res, err, "[Server] POST chapter knowledge-quiz grade failed");
   }
 });
 
@@ -5475,7 +5964,9 @@ app.delete("/api/study/materials/:id", async (req, res) => {
 
 // --- File upload for study materials ---
 
-const UPLOADS_DIR = path.join(__dirname, "uploads");
+const UPLOADS_DIR =
+  process.env.UPLOADS_DIR ??
+  (isVercel ? path.join(os.tmpdir(), "yuinx-uploads") : path.join(__dirname, "uploads"));
 if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
@@ -6500,7 +6991,11 @@ async function transcribeWithRetry(
 app.post("/api/audio/transcribe", async (req, res) => {
   try {
     await verifyClerkToken(req.headers.authorization);
-    const { base64, mimeType } = req.body;
+    const { base64: rawBase64, mimeType } = req.body ?? {};
+    const base64 =
+      typeof rawBase64 === "string"
+        ? rawBase64.replace(/^data:[^;]+;base64,/, "").trim()
+        : "";
 
     if (!base64) {
       res.status(400).json({ error: "Missing required field: base64" });
@@ -6508,14 +7003,22 @@ app.post("/api/audio/transcribe", async (req, res) => {
     }
 
     const bytes = Buffer.byteLength(base64, "base64");
+    if (bytes < 64) {
+      res.status(400).json({ error: "Recorded audio was empty. Please try again." });
+      return;
+    }
     if (bytes > MAX_FILE_BYTES) {
       res.status(413).json({ error: "Audio too large (max 25 MB)" });
       return;
     }
 
+    const cleanMime =
+      (typeof mimeType === "string" ? mimeType.split(";")[0]?.trim() : "") ||
+      "audio/mp4";
+
     const transcript = await transcribeWithRetry(
       "You are Yuinx's audio transcription engine. Transcribe the audio verbatim, preserving natural paragraph breaks. Return ONLY the transcript text.",
-      { base64, mimeType: mimeType || "audio/mp4" },
+      { base64, mimeType: cleanMime },
     );
 
     res.json({ transcript });
@@ -6532,6 +7035,114 @@ app.post("/api/audio/transcribe", async (req, res) => {
     }
     console.error("[Server] POST /api/audio/transcribe failed:", err);
     res.status(500).json({ error: "Failed to transcribe audio" });
+  }
+});
+
+app.post("/api/audio/voice-input", async (req, res) => {
+  try {
+    await verifyClerkToken(req.headers.authorization);
+    const {
+      base64: rawBase64,
+      mimeType,
+      mode = "quest_prompt",
+      questionPrompt,
+      existingText,
+    } = req.body ?? {};
+    const base64 =
+      typeof rawBase64 === "string"
+        ? rawBase64.replace(/^data:[^;]+;base64,/, "").trim()
+        : "";
+
+    if (!base64) {
+      res.status(400).json({ error: "Missing required field: base64" });
+      return;
+    }
+
+    const bytes = Buffer.byteLength(base64, "base64");
+    if (bytes < 64) {
+      res.status(400).json({
+        error: "Recorded audio was empty. Please record again and speak clearly.",
+      });
+      return;
+    }
+    if (bytes > MAX_FILE_BYTES) {
+      res.status(413).json({ error: "Audio too large (max 25 MB)" });
+      return;
+    }
+
+    const cleanMime =
+      (typeof mimeType === "string" ? mimeType.split(";")[0]?.trim() : "") ||
+      "audio/mp4";
+
+    const rawTranscript = (
+      await transcribeWithRetry(
+        "You are Yuinx's audio transcription engine. Transcribe the audio verbatim, preserving natural meaning. Return ONLY the transcript text.",
+        { base64, mimeType: cleanMime },
+      )
+    ).trim();
+
+    if (!rawTranscript) {
+      res.json({ rawTranscript: "", refinedText: "" });
+      return;
+    }
+
+    let refinedText = rawTranscript;
+    try {
+      const ai = aiRequestOptions(req);
+      const isQuiz = mode === "quiz_answer";
+      const safeQuestion =
+        typeof questionPrompt === "string" ? questionPrompt.trim().slice(0, 600) : "";
+      const safeExisting =
+        typeof existingText === "string" ? existingText.trim().slice(0, 600) : "";
+
+      const refinePrompt = isQuiz
+        ? `Clean up the student's spoken voice transcript into a clear, well-written quiz answer.
+Remove filler words ("um", "uh", "like", hesitation), repetition, and false starts while keeping ONLY the ideas and reasoning the student actually expressed. Do NOT invent new facts the student did not say. Return ONLY the refined answer text (no quotes or preamble).
+
+${safeQuestion ? `Quiz Question:\n${safeQuestion}\n\n` : ""}${safeExisting ? `Existing Draft (do not repeat verbatim if already written):\n${safeExisting}\n\n` : ""}Spoken Transcript:\n${rawTranscript}`
+        : `Turn the learner's spoken voice transcript into a crisp, clear, well-structured course/quest prompt.
+Remove filler words ("um", "uh", "you know"), false starts, and self-corrections while preserving every topic, skill level, and learning goal they mentioned. Return ONLY the refined prompt text (1 to 4 clear sentences, no quotes or preamble).
+
+${safeExisting ? `Existing Prompt Text (new text will be appended if non-empty):\n${safeExisting}\n\n` : ""}Spoken Transcript:\n${rawTranscript}`;
+
+      const polished = (
+        await generateText({
+          modelRef: ai.modelRef,
+          prompt: refinePrompt,
+          json: false,
+          apiKey: ai.apiKey,
+        })
+      ).trim();
+      if (polished) {
+        refinedText = polished;
+      }
+    } catch (refineErr) {
+      console.warn(
+        "[Server] Voice transcript refinement fallback to verbatim:",
+        refineErr instanceof Error ? refineErr.message : refineErr,
+      );
+    }
+
+    res.json({ rawTranscript, refinedText });
+  } catch (err: any) {
+    if (isTokenError(err)) {
+      sendUnauthorized(res);
+      return;
+    }
+    if (isGeminiBusyError(err)) {
+      res.status(503).json({
+        error: "AI transcription is temporarily busy. Please try again in a few seconds.",
+      });
+      return;
+    }
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    if (/INVALID_ARGUMENT|audio data is empty|corrupted/i.test(rawMsg)) {
+      res.status(400).json({
+        error: "Could not read recorded audio (empty or unsupported format). Please record again.",
+      });
+      return;
+    }
+    sendRouteError(res, err, "[Server] POST /api/audio/voice-input failed");
   }
 });
 
@@ -7618,7 +8229,7 @@ const PORT = parseInt(process.env.PORT || "3001", 10);
 
 export { app };
 
-if (process.env.NODE_ENV !== "test" && process.env.NO_LISTEN !== "1") {
+if (process.env.NODE_ENV !== "test" && process.env.NO_LISTEN !== "1" && !isVercel) {
   app.listen(PORT, () => {
     console.log(`[Server] Running on http://localhost:${PORT}`);
     console.log(`[Server] DB host: ${DB_HOST}`);

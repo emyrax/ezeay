@@ -7,7 +7,10 @@ import { useUserStore } from "../../store/userStore";
 import { useResponsive } from "../../hooks/useResponsive";
 import { useThemeColors } from "../../hooks/useTheme";
 import {
+  isCampRoute,
   isCoachRoute,
+  isCourseRoute,
+  isExploreRoute,
   isQuestDashboardRoute,
   isTabBarHidden,
 } from "../../lib/navigation";
@@ -22,7 +25,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { showSidebar } = useResponsive();
   const hideTabBar = isTabBarHidden(pathname);
   const hideThemeToggle = isCoachRoute(pathname);
-  const renderSidebar = showSidebar && !isQuestDashboardRoute(pathname);
+  const renderSidebar =
+    showSidebar &&
+    !isCampRoute(pathname) &&
+    !isExploreRoute(pathname) &&
+    !isQuestDashboardRoute(pathname) &&
+    !isCourseRoute(pathname);
   const { profile } = useProfile();
   const setUserProfile = useUserStore((s) => s.setProfile);
 

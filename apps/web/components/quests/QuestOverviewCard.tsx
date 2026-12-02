@@ -1,9 +1,9 @@
 "use client";
 
-import QuestGlyph3D, { type QuestGlyphName } from "../quest/QuestGlyph3D";
 import { useThemeColors } from "../../hooks/useTheme";
-import ProgressBar from "./ProgressBar";
+import QuestGlyph3D, { type QuestGlyphName } from "../quest/QuestGlyph3D";
 import { cardDepth, glassSurface, iconTile3D } from "../quest/questVisuals";
+import ProgressBar from "./ProgressBar";
 
 interface QuestOverviewCardProps {
   total: number;
@@ -31,10 +31,24 @@ function Stat({
       <div style={{ ...iconTile3D(from, to, 34, 10), marginBottom: 9 }}>
         <QuestGlyph3D name={glyph} size={21} tone={[from, to]} />
       </div>
-      <div style={{ fontSize: 24, fontWeight: 800, color: theme.text, lineHeight: 1.1 }}>
+      <div
+        style={{
+          fontSize: 24,
+          fontWeight: 800,
+          color: theme.text,
+          lineHeight: 1.1,
+        }}
+      >
         {value}
       </div>
-      <div style={{ fontSize: 11, fontWeight: 600, color: theme.textMuted, marginTop: 1 }}>
+      <div
+        style={{
+          fontSize: 11,
+          fontWeight: 600,
+          color: theme.textMuted,
+          marginTop: 1,
+        }}
+      >
         {label}
       </div>
     </div>
@@ -78,27 +92,80 @@ export default function QuestOverviewCard({
         }}
       />
 
-      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
         <div style={iconTile3D(theme.accent, theme.primary, 44, 14)}>
           <QuestGlyph3D name="spark" size={27} />
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, color: theme.textMuted }}>
+          <div
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: 1,
+              color: theme.textMuted,
+            }}
+          >
             QUEST LOG
           </div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: theme.text, marginTop: 2 }}>
+          <div
+            style={{
+              fontSize: 15,
+              fontWeight: 700,
+              color: theme.text,
+              marginTop: 2,
+            }}
+          >
             Your learning at a glance
           </div>
         </div>
       </div>
 
-      <div style={{ position: "relative", display: "flex", gap: 12, marginBottom: 16 }}>
-        <Stat glyph="layers" label="Quests" value={total} from={theme.accent} to={theme.primary} />
-        <Stat glyph="play" label="In progress" value={inProgress} from={theme.info} to="#1D4ED8" />
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          gap: 12,
+          marginBottom: 16,
+        }}
+      >
+        <Stat
+          glyph="layers"
+          label="Quests"
+          value={total}
+          from={theme.accent}
+          to={theme.primary}
+        />
+        <Stat
+          glyph="play"
+          label="In progress"
+          value={inProgress}
+          from={theme.info}
+          to="#1D4ED8"
+        />
       </div>
       <div style={{ position: "relative", display: "flex", gap: 12 }}>
-        <Stat glyph="badge" label="Completed" value={completed} from={theme.success} to="#15803D" />
-        <Stat glyph="gem" label="Gems" value={gems} from="#FBBF24" to="#D97706" />
+        <Stat
+          glyph="badge"
+          label="Completed"
+          value={completed}
+          from={theme.success}
+          to="#15803D"
+        />
+        <Stat
+          glyph="gem"
+          label="Gems"
+          value={gems}
+          from="#FBBF24"
+          to="#D97706"
+        />
       </div>
 
       <div style={{ position: "relative", marginTop: 16 }}>
@@ -110,7 +177,13 @@ export default function QuestOverviewCard({
             marginBottom: 8,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 600, color: theme.textSecondary }}>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: theme.textSecondary,
+            }}
+          >
             Completion
           </span>
           <span style={{ fontSize: 12, fontWeight: 800, color: theme.primary }}>

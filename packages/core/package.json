@@ -9,6 +9,6 @@
     "./coach": "./src/coach/index.ts"
   },
   "scripts": {
-    "test": "tsx --test --test-force-exit src/index.test.ts src/activity.test.ts src/coach/tokens.test.ts src/coach/session.test.ts src/coach/history.test.ts"
+    "test": "tsx --test --test-force-exit src/index.test.ts src/activity.test.ts src/chapterProduction.test.ts src/chapterQuiz.test.ts src/voiceInput.test.ts src/coach/tokens.test.ts src/coach/session.test.ts src/coach/history.test.ts"
   }
 }

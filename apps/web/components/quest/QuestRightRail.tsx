@@ -436,7 +436,18 @@ export default function QuestRightRail({
   gems: number;
 }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <div
+      className="quest-pane"
+      style={{
+        height: "100%",
+        minHeight: 0,
+        overflowY: "auto",
+        padding: "4px 6px 8px 2px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
+      }}
+    >
       <ProfileSummary />
       <WeeklyStreak />
       <QuestOverviewCard

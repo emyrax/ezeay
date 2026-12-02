@@ -7,3 +7,6 @@ export * from "./missions";
 export * from "./trophies";
 export * from "./spin";
 export * from "./coach";
+export * from "./chapterProduction";
+export * from "./chapterQuiz";
+export * from "./voiceInput";

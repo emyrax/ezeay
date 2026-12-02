@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isCoachRoute, isTabActive, isTabBarHidden } from "./navigation";
+import {
+  isCampRoute,
+  isCoachRoute,
+  isExploreRoute,
+  isTabActive,
+  isTabBarHidden,
+} from "./navigation";
 
 test("camp is only active on the exact home path", () => {
+  assert.equal(isCampRoute("/app"), true);
+  assert.equal(isCampRoute("/app/quests"), false);
+  assert.equal(isExploreRoute("/app/explore"), true);
+  assert.equal(isExploreRoute("/app/explore/rooms"), true);
+  assert.equal(isExploreRoute("/app"), false);
   assert.equal(isTabActive("/app", "/app"), true);
   assert.equal(isTabActive("/app/quests", "/app"), false);
 });

@@ -7,6 +7,7 @@ import { useThemeColors } from "../../hooks/useTheme";
 import HatchedProgressBar from "./HatchedProgressBar";
 import { cardDepth, glassSurface, iconTile3D } from "./questVisuals";
 import {
+  courseCtaLabel,
   courseRating,
   courseReviewCount,
   courseTimeLeft,
@@ -245,6 +246,7 @@ function CourseResumeCard({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const pct = Math.round(normalizeProgress(progress) * 100);
+  const ctaLabel = courseCtaLabel(progress);
   const [from, to] = courseAccent(course.difficulty);
   const rating = courseRating(course);
   const reviews = courseReviewCount(course);
@@ -267,7 +269,7 @@ function CourseResumeCard({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Resume ${course.title}`}
+        aria-label={`${ctaLabel} ${course.title}`}
         style={{
           position: "relative",
           width: 96,
@@ -444,7 +446,7 @@ function CourseResumeCard({
               cursor: "pointer",
             }}
           >
-            {pct >= 100 ? "Review course" : "Resume course"}
+            {ctaLabel}
             <NavIcon name="play" size={11} color={theme.primary} />
           </button>
 
@@ -592,6 +594,7 @@ export function CourseResumeCarousel({
   onPin,
   onFavorite,
   onDelete,
+  onViewAll,
   emptyLabel,
 }: {
   title: string;
@@ -601,6 +604,7 @@ export function CourseResumeCarousel({
   onPin?: (course: Course) => void;
   onFavorite?: (course: Course) => void;
   onDelete?: (course: Course) => void;
+  onViewAll?: () => void;
   emptyLabel?: string;
 }) {
   const theme = useThemeColors();
@@ -611,6 +615,7 @@ export function CourseResumeCarousel({
         title={title}
         count={courses.length}
         glyph={title.toLowerCase().includes("enrolled") ? "layers" : "book"}
+        onViewAll={onViewAll}
       />
       <div style={scrollRowStyle()}>
         {courses.length === 0 ? (

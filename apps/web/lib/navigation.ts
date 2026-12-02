@@ -13,6 +13,16 @@ export const HOME_HREF = "/app";
 export const TUTOR_HREF = "/app/tutor";
 export const COACH_HREF = "/app/coach";
 export const QUESTS_HREF = "/app/quests";
+export const EXPLORE_HREF = "/app/explore";
+export const COURSE_HREF = "/app/course";
+
+export function isCampRoute(pathname: string): boolean {
+  return pathname === HOME_HREF;
+}
+
+export function isExploreRoute(pathname: string): boolean {
+  return pathname === EXPLORE_HREF || pathname.startsWith(`${EXPLORE_HREF}/`);
+}
 
 /**
  * The Quests dashboard renders its own dual-pane sidebar, so the global app
@@ -20,6 +30,10 @@ export const QUESTS_HREF = "/app/quests";
  */
 export function isQuestDashboardRoute(pathname: string): boolean {
   return pathname === QUESTS_HREF || pathname.startsWith(`${QUESTS_HREF}/`);
+}
+
+export function isCourseRoute(pathname: string): boolean {
+  return pathname === COURSE_HREF || pathname.startsWith(`${COURSE_HREF}/`);
 }
 
 export const TAB_ITEMS: TabItem[] = [

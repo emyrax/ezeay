@@ -54,7 +54,10 @@ export const useUserTrophyStore = create<UserTrophyStore>((set, get) => ({
         set({ trophies: result, loaded: true, loading: false, error: null });
         return;
       } catch (err) {
-        console.error("[UserTrophyStore] API fetch failed:", err);
+        console.warn(
+          "[UserTrophyStore] API fetch failed:",
+          err instanceof Error ? err.message : String(err),
+        );
       }
     }
 

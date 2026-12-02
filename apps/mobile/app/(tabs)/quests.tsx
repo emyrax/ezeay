@@ -33,6 +33,7 @@ import ErrorBoundary from "../../component/ErrorBoundary";
 import GradientOutlineContainer from "../../component/GradientOutlineContainer";
 import MascotAnimation from "../../component/MascotAnimation";
 import ProgressBar from "../../component/ProgressBar";
+import VoicePromptRecorder from "../../component/VoicePromptRecorder";
 import QuestOverviewCard from "../../component/QuestOverviewCard";
 import {
   CourseProgressPair,
@@ -53,12 +54,10 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import { useResponsive, useTabBarInset } from "../../hooks/useResponsive";
 import { useThemeColors } from "../../hooks/useTheme";
-import { useVoiceDictation } from "../../hooks/useVoiceDictation";
 import { images } from "../../constants/images";
 import { api } from "../../lib/api";
 import { eventBus } from "../../lib/eventBus";
 import { useNavLock } from "../../lib/guard";
-import { appendTranscript } from "../../lib/voice/appendTranscript";
 import {
   AI_MODELS,
   AI_PROVIDER_LABELS,
@@ -145,21 +144,10 @@ export default function QuestsScreen() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [visibleCount, setVisibleCount] = useState(5);
 
-  const {
-    listening: voiceListening,
-    interim: voiceInterim,
-    toggle: toggleVoice,
-    abort: abortVoice,
-  } = useVoiceDictation({
-    onTranscript: (text) =>
-      setDescription((prev) => appendTranscript(prev, text)),
-  });
-
   const closeCreateModal = useCallback(() => {
-    abortVoice();
     setShowCreateModal(false);
     setFormError(null);
-  }, [abortVoice]);
+  }, []);
 
   useEffect(() => {
     if (profile) {
@@ -464,7 +452,6 @@ export default function QuestsScreen() {
     setSearchText("");
     setActiveFilter("all");
     setVisibleCount(5);
-    abortVoice();
     setShowCreateModal(false);
     generateCourse(input, getToken);
     setTimeout(() => {
@@ -845,59 +832,17 @@ export default function QuestsScreen() {
                         style={[
                           styles.textInput,
                           styles.textArea,
-                          styles.textAreaWithMic,
                         ]}
                       />
-                      <Pressable
-                        onPress={toggleVoice}
+                      <VoicePromptRecorder
+                        variant="docked"
+                        mode="quest_prompt"
+                        existingText={description}
                         disabled={generating}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          voiceListening
-                            ? "Stop voice input"
-                            : "Start voice input"
-                        }
-                        style={[
-                          styles.micButton,
-                          {
-                            backgroundColor: voiceListening
-                              ? theme.danger
-                              : theme.surface,
-                            borderColor: voiceListening
-                              ? theme.danger
-                              : theme.borderLight,
-                          },
-                          generating && styles.micButtonDisabled,
-                        ]}
-                      >
-                        <Ionicons
-                          name={voiceListening ? "stop" : "mic-outline"}
-                          size={18}
-                          color={voiceListening ? "#FFFFFF" : theme.text}
-                        />
-                      </Pressable>
+                        getToken={getToken}
+                        onApplyText={setDescription}
+                      />
                     </View>
-
-                    {voiceListening ? (
-                      <View style={styles.voiceStatus}>
-                        <View
-                          style={[
-                            styles.voiceDot,
-                            { backgroundColor: theme.danger },
-                          ]}
-                        />
-                        <Text
-                          style={[
-                            styles.voiceStatusText,
-                            { color: theme.textMuted },
-                          ]}
-                          numberOfLines={2}
-                        >
-                          {voiceInterim || "Listening... tap the mic to stop"}
-                        </Text>
-                      </View>
-                    ) : null}
 
                     {formError ? (
                       <Text style={[styles.formError, { color: theme.danger }]}>
@@ -2075,37 +2020,20 @@ const styles = StyleSheet.create({
   },
   modalTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "700" },
   inputBox: {
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(6, 182, 212, 0.3)",
-    padding: 12,
+    borderColor: "rgba(56, 189, 248, 0.28)",
     marginTop: 12,
-    height: 140,
+    overflow: "hidden",
   },
   textInput: { color: "#FFFFFF", fontSize: 14 },
-  textArea: { flex: 1, padding: 0, textAlignVertical: "top" },
-  textAreaWithMic: { paddingRight: 44 },
-  micButton: {
-    position: "absolute",
-    right: 10,
-    bottom: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
+  textArea: {
+    minHeight: 92,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
+    textAlignVertical: "top",
   },
-  micButtonDisabled: { opacity: 0.5 },
-  voiceStatus: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  voiceDot: { width: 8, height: 8, borderRadius: 4 },
-  voiceStatusText: { flex: 1, fontSize: 12, lineHeight: 16 },
   formError: { fontSize: 12, fontWeight: "600", marginTop: 8 },
   categoryInput: { height: 36, padding: 8, borderRadius: 8, fontSize: 13 },
   configRow: {

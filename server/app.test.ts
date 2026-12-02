@@ -177,3 +177,24 @@ test("lesson explanations are auth-gated", async () => {
   assert.equal(res.status, 401);
   assert.equal(res.body.error, "Invalid token");
 });
+
+test("chapter lesson status and knowledge-quiz routes are auth-gated", async () => {
+  const [statusRes, quizRes, gradeRes, voiceRes] = await Promise.all([
+    request(app).get("/api/courses/course-1/lessons/status"),
+    request(app).post("/api/courses/course-1/chapters/0/knowledge-quiz").send({}),
+    request(app).post("/api/courses/course-1/chapters/0/knowledge-quiz/grade").send({}),
+    request(app).post("/api/audio/voice-input").send({ base64: "QQ==" }),
+  ]);
+  for (const res of [statusRes, quizRes, gradeRes, voiceRes]) {
+    assert.equal(res.status, 401);
+    assert.equal(res.body.error, "Invalid token");
+  }
+});
+
+test("CORS allows alternate localhost ports in non-production", async () => {
+  const res = await request(app)
+    .options("/api/enrollments/enr_1")
+    .set("Origin", "http://localhost:3002")
+    .set("Access-Control-Request-Method", "PUT");
+  assert.equal(res.headers["access-control-allow-origin"], "http://localhost:3002");
+});

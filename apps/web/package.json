@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test --test-force-exit lib/http/isBrowserNavigation.test.ts lib/theme/resolve.test.ts lib/responsive.test.ts lib/navigation.test.ts lib/onboarding/steps.test.ts lib/onboarding/acts.test.ts lib/onboarding/previewActivity.test.ts lib/onboarding/merge.test.ts lib/onboarding/signup.test.ts lib/mascot/pickMascotSrc.test.ts lib/stats/activity.test.ts lib/stats/energySync.test.ts lib/stats/session.test.ts services/LevelService.test.ts store/missionStore.test.ts lib/reels/challenge.test.ts lib/tutor/plan.test.ts lib/quest/courseCardMetrics.test.ts lib/course/chapterCount.test.ts",
+    "test": "tsx --test --test-force-exit lib/http/isBrowserNavigation.test.ts lib/theme/resolve.test.ts lib/responsive.test.ts lib/navigation.test.ts lib/camp/dashboardMetrics.test.ts lib/quest/coursePagination.test.ts lib/resources/shareResource.test.ts lib/onboarding/steps.test.ts lib/onboarding/acts.test.ts lib/onboarding/previewActivity.test.ts lib/onboarding/merge.test.ts lib/onboarding/signup.test.ts lib/mascot/pickMascotSrc.test.ts lib/stats/activity.test.ts lib/stats/energySync.test.ts lib/stats/session.test.ts services/LevelService.test.ts store/missionStore.test.ts lib/reels/challenge.test.ts lib/tutor/plan.test.ts lib/quest/courseCardMetrics.test.ts lib/course/chapterCount.test.ts lib/course/chapterProgress.test.ts lib/stats/energySync.test.ts",
     "verify:routes": "node scripts/verify-routes.mjs"
   },
   "dependencies": {

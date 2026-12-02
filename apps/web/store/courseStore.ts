@@ -55,6 +55,11 @@ interface CourseStore {
     id: string,
     getToken: () => Promise<string | null>,
   ) => Promise<void>;
+  setCourseVisibility: (
+    id: string,
+    isPublic: boolean,
+    getToken: () => Promise<string | null>,
+  ) => Promise<void>;
   upsertCourse: (course: Course) => Promise<void>;
   deleteCourse: (
     id: string,
@@ -118,7 +123,15 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
         set({ courses: merged, loaded: true, loading: false, error: null });
         return;
       } catch (err) {
-        console.error("[CourseStore] API fetch failed:", err);
+        const message =
+          err instanceof Error ? err.message : "Could not reach the server.";
+        console.warn("[CourseStore] API fetch failed:", message);
+        set((state) => ({
+          loaded: true,
+          loading: false,
+          error: state.courses.length === 0 ? message : null,
+        }));
+        return;
       }
     }
 
@@ -250,6 +263,36 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     } catch (err) {
       console.error("[CourseStore] toggleFavorite failed:", err);
       get().retry();
+    }
+  },
+
+  setCourseVisibility: async (id, isPublic, getToken) => {
+    const current = get().courses.find((c) => c.id === id);
+    const prev = current?.isPublic;
+    set((state) => ({
+      courses: state.courses.map((c) =>
+        c.id === id ? { ...c, isPublic } : c,
+      ),
+    }));
+    persistCourses(get().courses);
+
+    if (id.startsWith("generating_")) return;
+    const token = await getToken();
+    if (!token) return;
+    try {
+      const updated = await webApi.updateCourseFlags(id, { isPublic }, token);
+      set((state) => ({
+        courses: state.courses.map((c) => (c.id === id ? updated : c)),
+      }));
+      persistCourses(get().courses);
+    } catch (err) {
+      console.error("[CourseStore] setCourseVisibility failed:", err);
+      set((state) => ({
+        courses: state.courses.map((c) =>
+          c.id === id ? { ...c, isPublic: prev } : c,
+        ),
+      }));
+      persistCourses(get().courses);
     }
   },
 

@@ -32,7 +32,10 @@ export const useReelStore = create<ReelStore>((set, get) => ({
       const daily = await webApi.community.daily(token);
       set({ daily, dailyLoading: false });
     } catch (err) {
-      console.error("[ReelStore] loadDaily failed:", err);
+      console.warn(
+        "[ReelStore] loadDaily failed:",
+        err instanceof Error ? err.message : String(err),
+      );
       set({ dailyLoading: false });
     }
   },

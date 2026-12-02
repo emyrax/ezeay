@@ -1,4 +1,13 @@
 import type {
+  ChapterKnowledgeQuizPayload,
+  CourseLessonsStatusResponse,
+  MixedQuizAnswer,
+  MixedQuizGradeResult,
+  MixedQuizQuestion,
+  VoiceInputMode,
+  VoiceInputResult,
+} from "@yuinx/core";
+import type {
   CommunityFeed,
   CommunityOverview,
   ExploreResourcePost,
@@ -52,8 +61,15 @@ import type {
   AgentMemoryUploadInput,
   AgentStep,
 } from "../types/agent";
+import type {
+  LessonExplainAction,
+  LessonExplainResponse,
+  LessonScript,
+} from "../types/lesson";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001"
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   readonly status: number;
@@ -103,21 +119,37 @@ async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise
     ? setTimeout(() => controller.abort(), timeoutMs)
     : null;
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller?.signal,
-    });
-  } catch (err) {
-    if (controller?.signal.aborted) {
-      throw new ApiError("Request timed out. Please try again.", 408);
+  let res: Response | undefined;
+  const maxAttempts = method === "GET" || method === "PUT" ? 2 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller?.signal,
+      });
+      break;
+    } catch (err) {
+      if (controller?.signal.aborted) {
+        if (timer) clearTimeout(timer);
+        throw new ApiError("Request timed out. Please try again.", 408);
+      }
+      if (attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 300));
+        continue;
+      }
+      if (timer) clearTimeout(timer);
+      const msg =
+        err instanceof Error && err.message && err.message !== "Failed to fetch"
+          ? err.message
+          : "Unable to reach the API server. Please check that the server is running.";
+      throw new ApiError(msg, 0, "network_error");
     }
-    throw err;
-  } finally {
-    if (timer) clearTimeout(timer);
+  }
+  if (timer) clearTimeout(timer);
+  if (!res) {
+    throw new ApiError("Unable to reach the API server.", 0, "network_error");
   }
 
   if (!res.ok) {
@@ -534,10 +566,31 @@ export const webApi = {
         previewText?: string;
         tags?: string[];
         difficulty?: string;
+        language?: string;
       },
       token: string,
     ) =>
       apiFetch<{ post: ExploreResourcePost }>("/api/community/resources", {
+        method: "POST",
+        body: data,
+        token,
+      }),
+
+    uploadThreadImage: (
+      data: { base64: string; mimeType: string },
+      token: string,
+    ) =>
+      apiFetch<{ secure_url: string }>("/api/community/thread-uploads/image", {
+        method: "POST",
+        body: data,
+        token,
+      }),
+
+    uploadThreadAttachment: (
+      data: { base64: string; filename: string },
+      token: string,
+    ) =>
+      apiFetch<{ url: string; size: number }>("/api/community/thread-uploads", {
         method: "POST",
         body: data,
         token,
@@ -716,6 +769,22 @@ export const webApi = {
       token,
     }),
 
+  updateEnrollment: (
+    enrollmentId: string,
+    data: {
+      currentChapter?: number;
+      progress?: number;
+      isCompleted?: boolean;
+      progressDetails?: string;
+    },
+    token: string,
+  ) =>
+    apiFetch<void>(`/api/enrollments/${encodeURIComponent(enrollmentId)}`, {
+      method: "PUT",
+      body: data,
+      token,
+    }),
+
   unenrollCourse: (enrollmentId: string, token: string) =>
     apiFetch<void>(`/api/enrollments/${encodeURIComponent(enrollmentId)}`, {
       method: "DELETE",
@@ -783,4 +852,122 @@ export const webApi = {
       `/api/enrollments?userId=${encodeURIComponent(userId)}`,
       { token },
     ),
+
+  lessons: {
+    status: (courseId: string, token: string) =>
+      apiFetch<CourseLessonsStatusResponse>(
+        `/api/courses/${encodeURIComponent(courseId)}/lessons/status`,
+        { token },
+      ),
+
+    get: (
+      courseId: string,
+      chapterIndex: number,
+      subtopicIndex: number,
+      token: string,
+    ) =>
+      apiFetch<LessonScript>(
+        `/api/courses/${encodeURIComponent(courseId)}/lessons/${chapterIndex}/${subtopicIndex}`,
+        { token },
+      ),
+
+    generate: (
+      courseId: string,
+      chapterIndex: number,
+      subtopicIndex: number,
+      token: string,
+      options?: { includeAudio?: boolean },
+    ) =>
+      apiFetch<LessonScript>(
+        `/api/courses/${encodeURIComponent(courseId)}/lessons/${chapterIndex}/${subtopicIndex}/generate${
+          options?.includeAudio ? "?includeAudio=1" : ""
+        }`,
+        {
+          method: "POST",
+          body: options?.includeAudio ? { includeAudio: true } : undefined,
+          token,
+          timeoutMs: options?.includeAudio ? 180_000 : 90_000,
+        },
+      ),
+
+    generateAudio: (lessonId: string, token: string) =>
+      apiFetch<LessonScript>(
+        `/api/lessons/${encodeURIComponent(lessonId)}/audio`,
+        {
+          method: "POST",
+          token,
+          timeoutMs: 180_000,
+        },
+      ),
+
+    explain: (
+      lessonId: string,
+      slideId: string,
+      action: LessonExplainAction,
+      token: string,
+    ) =>
+      apiFetch<LessonExplainResponse>(
+        `/api/lessons/${encodeURIComponent(lessonId)}/explain`,
+        {
+          method: "POST",
+          body: { slideId, action },
+          token,
+          timeoutMs: 30_000,
+        },
+      ),
+
+    generateKnowledgeQuiz: (
+      courseId: string,
+      chapterIndex: number,
+      upToSubtopicIndex: number,
+      token: string,
+    ) =>
+      apiFetch<ChapterKnowledgeQuizPayload>(
+        `/api/courses/${encodeURIComponent(courseId)}/chapters/${chapterIndex}/knowledge-quiz`,
+        {
+          method: "POST",
+          body: { upToSubtopicIndex, count: 4 },
+          token,
+          timeoutMs: 90_000,
+        },
+      ),
+
+    gradeKnowledgeQuiz: (
+      courseId: string,
+      chapterIndex: number,
+      payload: {
+        questions: MixedQuizQuestion[];
+        answers: MixedQuizAnswer[];
+      },
+      token: string,
+    ) =>
+      apiFetch<MixedQuizGradeResult>(
+        `/api/courses/${encodeURIComponent(courseId)}/chapters/${chapterIndex}/knowledge-quiz/grade`,
+        {
+          method: "POST",
+          body: payload,
+          token,
+          timeoutMs: 90_000,
+        },
+      ),
+  },
+
+  audio: {
+    voiceInput: (
+      payload: {
+        base64: string;
+        mimeType: string;
+        mode: VoiceInputMode;
+        questionPrompt?: string;
+        existingText?: string;
+      },
+      token: string,
+    ) =>
+      apiFetch<VoiceInputResult>("/api/audio/voice-input", {
+        method: "POST",
+        body: payload,
+        token,
+        timeoutMs: 90_000,
+      }),
+  },
 };

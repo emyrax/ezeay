@@ -18,6 +18,7 @@
   },
   "include": [
     "index.ts",
+    "api/**/*.ts",
     "agent/**/*.ts",
     "../db/**/*.ts",
     "../types/**/*.ts",

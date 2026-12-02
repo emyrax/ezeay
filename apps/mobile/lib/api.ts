@@ -1,4 +1,13 @@
 import Constants from "expo-constants";
+import type {
+  ChapterKnowledgeQuizPayload,
+  CourseLessonsStatusResponse,
+  MixedQuizAnswer,
+  MixedQuizGradeResult,
+  MixedQuizQuestion,
+  VoiceInputMode,
+  VoiceInputResult,
+} from "@yuinx/core";
 import { Platform } from "react-native";
 import type { Course } from "../types/course";
 import type { CourseEnrollment } from "../types/courseEnrollment";
@@ -565,6 +574,12 @@ export const api = {
   },
 
   lessons: {
+    status: (courseId: string, token: string) =>
+      apiFetch<CourseLessonsStatusResponse>(
+        `/api/courses/${encodeURIComponent(courseId)}/lessons/status`,
+        { token },
+      ),
+
     get: (
       courseId: string,
       chapterIndex: number,
@@ -581,14 +596,18 @@ export const api = {
       chapterIndex: number,
       subtopicIndex: number,
       token: string,
+      options?: { includeAudio?: boolean },
     ) =>
       apiFetch<LessonScript>(
-        `/api/courses/${encodeURIComponent(courseId)}/lessons/${chapterIndex}/${subtopicIndex}/generate`,
+        `/api/courses/${encodeURIComponent(courseId)}/lessons/${chapterIndex}/${subtopicIndex}/generate${
+          options?.includeAudio ? "?includeAudio=1" : ""
+        }`,
         {
           method: "POST",
+          body: options?.includeAudio ? JSON.stringify({ includeAudio: true }) : undefined,
           token,
           headers: aiModelHeaders(),
-          timeoutMs: 90_000,
+          timeoutMs: options?.includeAudio ? 180_000 : 90_000,
         },
       ),
 
@@ -616,6 +635,43 @@ export const api = {
           token,
           headers: aiModelHeaders(),
           timeoutMs: 60_000,
+        },
+      ),
+
+    generateKnowledgeQuiz: (
+      courseId: string,
+      chapterIndex: number,
+      upToSubtopicIndex: number,
+      token: string,
+    ) =>
+      apiFetch<ChapterKnowledgeQuizPayload>(
+        `/api/courses/${encodeURIComponent(courseId)}/chapters/${chapterIndex}/knowledge-quiz`,
+        {
+          method: "POST",
+          body: JSON.stringify({ upToSubtopicIndex, count: 4 }),
+          token,
+          headers: aiModelHeaders(),
+          timeoutMs: 90_000,
+        },
+      ),
+
+    gradeKnowledgeQuiz: (
+      courseId: string,
+      chapterIndex: number,
+      payload: {
+        questions: MixedQuizQuestion[];
+        answers: MixedQuizAnswer[];
+      },
+      token: string,
+    ) =>
+      apiFetch<MixedQuizGradeResult>(
+        `/api/courses/${encodeURIComponent(courseId)}/chapters/${chapterIndex}/knowledge-quiz/grade`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+          token,
+          headers: aiModelHeaders(),
+          timeoutMs: 90_000,
         },
       ),
   },
@@ -1018,6 +1074,26 @@ export const api = {
           method: "POST",
           body: JSON.stringify(data),
           token: token ?? undefined,
+        }),
+      ),
+
+    voiceInput: (
+      data: {
+        base64: string;
+        mimeType: string;
+        mode: VoiceInputMode;
+        questionPrompt?: string;
+        existingText?: string;
+      },
+      getToken: () => Promise<string | null>,
+    ) =>
+      getToken().then((token) =>
+        apiFetch<VoiceInputResult>(`/api/audio/voice-input`, {
+          method: "POST",
+          body: JSON.stringify(data),
+          token: token ?? undefined,
+          headers: aiModelHeaders(),
+          timeoutMs: 90_000,
         }),
       ),
   },

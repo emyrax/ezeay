@@ -38,7 +38,10 @@ export const useCommunityStore = create<CommunityStore>((set, get) => ({
       const overview = await webApi.getCommunityOverview(token);
       set({ overview, loading: false, error: null, lastFetchedAt: Date.now() });
     } catch (err) {
-      console.error("[CommunityStore] fetch failed:", err);
+      console.warn(
+        "[CommunityStore] fetch failed:",
+        err instanceof Error ? err.message : String(err),
+      );
       set({ loading: false, error: "Failed to load the community." });
     }
   },

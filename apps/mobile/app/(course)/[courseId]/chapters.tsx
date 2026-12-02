@@ -18,6 +18,10 @@ import { useNavLock } from "../../../lib/guard";
 import { api } from "../../../lib/api";
 import ErrorBoundary from "../../../component/ErrorBoundary";
 import ChapterBottomSheet from "../../../component/ChapterBottomSheet";
+import ChapterProductionModal from "../../../component/ChapterProductionModal";
+import MinimizedChapterTab from "../../../component/MinimizedChapterTab";
+import { useChapterProductionStore } from "../../../store/chapterProductionStore";
+import { chapterJobKey } from "@yuinx/core";
 import type { Chapter } from "../../../types/chapter";
 import { createShadow, createTextShadow } from "@/lib/shadow";
 
@@ -130,6 +134,16 @@ export default function CourseChaptersScreen() {
   const enroll = useEnrollmentStore((s) => s.enroll);
   const completeEnrollment = useEnrollmentStore((s) => s.complete);
   const passedQuizzes = useProgressStore((s) => s.passedQuizzes);
+  const productionJobs = useChapterProductionStore((s) => s.jobs);
+  const activeModalKey = useChapterProductionStore((s) => s.activeModalKey);
+  const minimizedKey = useChapterProductionStore((s) => s.minimizedKey);
+  const startChapterCraft = useChapterProductionStore((s) => s.startChapterCraft);
+  const openProductionModal = useChapterProductionStore((s) => s.openModal);
+  const minimizeProduction = useChapterProductionStore((s) => s.minimize);
+  const closeProductionModal = useChapterProductionStore((s) => s.closeModal);
+  const dismissProductionJob = useChapterProductionStore((s) => s.dismissJob);
+  const syncCourseReadiness = useChapterProductionStore((s) => s.syncCourseReadiness);
+  const prefetchUpcoming = useChapterProductionStore((s) => s.prefetchUpcoming);
   const isQuizPassed = useCallback(
     (courseId: string, ch: number, sub: number) => !!passedQuizzes[`${courseId}_${ch}_${sub}`],
     [passedQuizzes],
@@ -221,11 +235,69 @@ export default function CourseChaptersScreen() {
     }
   }, [firstIncompleteIndex, chapters.length]);
 
-  const handleChapterPress = (originalIndex: number) => {
-    navigate(() =>
-      router.push(`/(course)/${courseId}/chapter/${originalIndex}`),
-    );
-  };
+  const prefetchedCourseRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!courseId || !profile || chapters.length === 0) return;
+    if (courseId.startsWith("generating_")) return;
+    let cancelled = false;
+    (async () => {
+      await syncCourseReadiness({ courseId, chapters, getToken });
+      if (cancelled || prefetchedCourseRef.current === courseId) return;
+      prefetchedCourseRef.current = courseId;
+      void prefetchUpcoming({
+        courseId,
+        chapters,
+        currentChapterIndex: firstIncompleteIndex,
+        currentSubtopicIndex: -1,
+        getToken,
+        limit: 2,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, profile, chapters, firstIncompleteIndex, getToken, syncCourseReadiness, prefetchUpcoming]);
+
+  const activeModalJob = activeModalKey ? (productionJobs[activeModalKey] ?? null) : null;
+  const minimizedJob = minimizedKey ? (productionJobs[minimizedKey] ?? null) : null;
+
+  const openChapterRoute = useCallback(
+    (originalIndex: number) => {
+      if (!courseId) return;
+      navigate(() =>
+        router.push(`/(course)/${courseId}/chapter/${originalIndex}`),
+      );
+    },
+    [courseId, navigate, router],
+  );
+
+  const handleChapterPress = useCallback(
+    (originalIndex: number) => {
+      if (!course || !courseId) return;
+      const chapter = course.chapters?.[originalIndex];
+      if (!chapter) return;
+
+      const key = chapterJobKey(courseId, originalIndex);
+      const existingJob = productionJobs[key];
+      const allDone =
+        (chapter.subtopics?.length ?? 0) > 0 &&
+        chapter.subtopics.every((_, si) => isQuizPassed(courseId, originalIndex, si));
+
+      if (allDone || existingJob?.stage === "ready") {
+        openChapterRoute(originalIndex);
+        return;
+      }
+
+      void startChapterCraft({
+        courseId,
+        chapterIndex: originalIndex,
+        chapterTitle: chapter.title,
+        subtopicTitles: (chapter.subtopics ?? []).map((s) => s.title),
+        getToken,
+      });
+    },
+    [course, courseId, productionJobs, isQuizPassed, openChapterRoute, startChapterCraft, getToken],
+  );
 
   const handleLongPress = (chapter: Chapter, index: number) => {
     setSelectedChapter({ chapter, index });
@@ -662,6 +734,8 @@ export default function CourseChaptersScreen() {
     if (pattern === 3) translateX = offset;
 
     const scaleAnim = getScaleAnim(originalIndex);
+    const craftJob = productionJobs[chapterJobKey(courseId ?? "", originalIndex)];
+    const isCrafting = !!craftJob && craftJob.stage !== "ready" && craftJob.stage !== "error";
 
     return (
       <View key={originalIndex} style={[styles.row, { height: ROW_HEIGHT }]}>
@@ -735,7 +809,11 @@ export default function CourseChaptersScreen() {
             {chapter.title}
           </Text>
 
-          {allDone ? (
+          {isCrafting ? (
+            <Text style={[styles.statusLabel, { color: theme.primary }]}>
+              Crafting {craftJob.progressPercent}%…
+            </Text>
+          ) : allDone ? (
             <Text style={styles.xpLabel}>+{xpPerChapter} XP</Text>
           ) : isCurrent ? (
             <Text style={[styles.statusLabel, { color: theme.primary }]}>Continue</Text>
@@ -972,6 +1050,8 @@ export default function CourseChaptersScreen() {
             if (pattern === 3) translateX = 60;
 
             const scaleAnim = getScaleAnim(originalIndex);
+            const craftJob = productionJobs[chapterJobKey(courseId ?? "", originalIndex)];
+            const isCrafting = !!craftJob && craftJob.stage !== "ready" && craftJob.stage !== "error";
 
             return (
               <View key={originalIndex} style={[styles.row, { height: ROW_HEIGHT }]}>
@@ -1046,7 +1126,11 @@ export default function CourseChaptersScreen() {
                     {chapter.title}
                   </Text>
 
-                  {allDone ? (
+                  {isCrafting ? (
+                    <Text style={[styles.statusLabel, { color: theme.primary }]}>
+                      Crafting {craftJob.progressPercent}%…
+                    </Text>
+                  ) : allDone ? (
                     <Text style={styles.xpLabel}>+{xpPerChapter} XP</Text>
                   ) : isCurrent ? (
                     <Text style={[styles.statusLabel, { color: theme.primary }]}>Continue</Text>
@@ -1069,9 +1153,45 @@ export default function CourseChaptersScreen() {
           onClose={() => setSelectedChapter(null)}
           onStart={(chIdx) => {
             setSelectedChapter(null);
-            navigate(() => router.push(`/(course)/${courseId}/chapter/${chIdx}`));
+            handleChapterPress(chIdx);
           }}
         />
+
+        <ChapterProductionModal
+          visible={!!activeModalJob && activeModalJob.courseId === (courseId ?? "")}
+          job={activeModalJob}
+          onMinimize={() => {
+            if (activeModalJob) minimizeProduction(activeModalJob.key);
+          }}
+          onOpenChapter={(chIdx) => {
+            closeProductionModal();
+            openChapterRoute(chIdx);
+          }}
+          onRetry={() => {
+            if (!activeModalJob || !course) return;
+            const ch = course.chapters?.[activeModalJob.chapterIndex];
+            if (!ch) return;
+            void startChapterCraft({
+              courseId: activeModalJob.courseId,
+              chapterIndex: activeModalJob.chapterIndex,
+              chapterTitle: ch.title,
+              subtopicTitles: (ch.subtopics ?? []).map((s) => s.title),
+              getToken,
+              force: true,
+            });
+          }}
+          onClose={closeProductionModal}
+        />
+
+        {minimizedJob && minimizedJob.courseId === (courseId ?? "") && !activeModalJob && (
+          <MinimizedChapterTab
+            job={minimizedJob}
+            bottom={24}
+            right={16}
+            onRestore={() => openProductionModal(minimizedJob.key)}
+            onClose={() => dismissProductionJob(minimizedJob.key)}
+          />
+        )}
       </SafeAreaView>
     </ErrorBoundary>
   );
