@@ -74,21 +74,23 @@ export default function LandingPage() {
               aria-label="Yuinx home"
             >
               <Image
-                src="/brand/yuinx-mark.webp"
-                alt=""
-                width={50}
-                height={50}
-                style={styles.brandMark}
-                priority
-              />
-              <Image
-                src="/brand/yuinx-wordmark.webp"
+                src="/brand/yuinx-mark.jpg"
                 alt="Yuinx"
-                width={104}
-                height={52}
-                style={{ width: 104, height: 52, objectFit: "contain" }}
+                width={44}
+                height={44}
+                style={{ ...styles.brandMark, borderRadius: 12 }}
                 priority
               />
+              <span
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  letterSpacing: -0.6,
+                  color: "#FFFFFF",
+                }}
+              >
+                Yuinx
+              </span>
             </button>
 
             {!isCompact ? (
@@ -227,7 +229,7 @@ export default function LandingPage() {
             <div style={styles.footerBrand}>
               <div style={styles.footerBrandRow}>
                 <Image
-                  src="/mascot/mascot-waving.webp"
+                  src="/mascot/mascot-waving.jpg"
                   alt=""
                   width={46}
                   height={52}
@@ -390,7 +392,7 @@ function FeaturesSection({ width }: { width: number }) {
       {width >= 1080 ? (
         <div style={styles.featureMascot} aria-hidden="true">
           <Image
-            src="/mascot/mascot-posing.webp"
+            src="/mascot/mascot-waving.jpg"
             alt=""
             width={120}
             height={144}
@@ -573,7 +575,7 @@ function FinalCta({
         {width >= 1024 ? (
           <div style={styles.finalMascot} aria-hidden="true">
             <Image
-              src="/mascot/mascot-celebrating.webp"
+              src="/mascot/mascot-celebrating.jpg"
               alt=""
               width={104}
               height={104}
@@ -654,7 +656,7 @@ function HeroVisual({ compact }: { compact: boolean }) {
 
       <div style={styles.heroMascot} aria-hidden="true">
         <Image
-          src="/mascot/mascot-posing.webp"
+          src="/mascot/mascot-waving.jpg"
           alt=""
           width={104}
           height={124}

@@ -23,11 +23,13 @@ export interface LessonCheckpoint {
   question: string;
   options: string[];
   correct: number;
+  correctAnswer?: number;
   explanation: string;
 }
 
 export interface LessonSlide {
   id: string;
+  title?: string;
   visual: LessonVisual;
   narration: string;
   reveal: LessonReveal;
