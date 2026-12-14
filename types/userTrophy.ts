@@ -1,2 +1,5 @@
-// TODO(phase3): remove this shim once @yuinx/core owns shared types.
-export * from "../apps/mobile/types/userTrophy";
+export interface UserTrophy {
+  trophyId: string;
+  earnedAt?: string;
+  awardedAt?: string;
+}

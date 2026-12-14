@@ -24,7 +24,7 @@ import {
   type MixedQuizAnswer,
   type MixedQuizGradeItem,
   type MixedQuizQuestion,
-} from "../packages/core/src/chapterQuiz";
+} from "../lib/core/chapterQuiz";
 import type { GeminiBounty } from "../lib/gemini";
 import { AI_MODEL_DEFAULT, getModelOption, isModelAllowed, parseModelRef } from "../lib/providers/modelRegistry";
 import { providerKeyStatus, initAiEngine, getGemini } from "./ai/text";

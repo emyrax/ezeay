@@ -1,2 +1,12 @@
-// TODO(phase3): remove this shim once @yuinx/core owns shared types.
-export * from "../apps/mobile/types/courseEnrollment";
+export interface CourseEnrollment {
+  id: string;
+  userId: string;
+  courseId: string;
+  currentChapter: number;
+  progress: number;
+  isCompleted: boolean;
+  lastAccessedAt: string;
+  createdAt: string;
+  updatedAt?: string;
+  progressDetails?: string;
+}
