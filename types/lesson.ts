@@ -32,6 +32,7 @@ export interface LessonSlide {
   narration: string;
   reveal: LessonReveal;
   checkpoint?: LessonCheckpoint;
+  audioUrl?: string;
 }
 
 export interface LessonScriptDraft {
