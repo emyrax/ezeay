@@ -86,7 +86,7 @@ export default function LandingPage() {
                   fontSize: 22,
                   fontWeight: 800,
                   letterSpacing: -0.6,
-                  color: "#FFFFFF",
+                  color: colors.text,
                 }}
               >
                 Yuinx
