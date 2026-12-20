@@ -199,6 +199,20 @@ export default function LandingPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const navigateOrScroll = (target: string) => {
     setMenuOpen(false);
     if (target.startsWith("/")) {
@@ -234,7 +248,7 @@ export default function LandingPage() {
           </span>
           <span
             className={`${styles.navWordmark} ${
-              scrolled ? styles.navWordmarkHidden : ""
+              scrolled || menuOpen ? styles.navWordmarkHidden : ""
             }`}
           >
             Yuinx
@@ -245,9 +259,12 @@ export default function LandingPage() {
           <button
             type="button"
             className={`${styles.navGetStarted} ${
-              scrolled ? "" : styles.navGetStartedHidden
+              scrolled || menuOpen ? "" : styles.navGetStartedHidden
             }`}
-            onClick={() => router.push("/signup")}
+            onClick={() => {
+              setMenuOpen(false);
+              router.push("/signup");
+            }}
           >
             Get started
           </button>
@@ -279,44 +296,193 @@ export default function LandingPage() {
       </header>
 
       {menuOpen ? (
-        <nav className={styles.menuDropdown} aria-label="Main navigation">
-          <button
-            type="button"
-            className={styles.menuLink}
-            onClick={() => navigateOrScroll("features")}
-          >
-            Features
-          </button>
-          <button
-            type="button"
-            className={styles.menuLink}
-            onClick={() => navigateOrScroll("exams")}
-          >
-            Study plans
-          </button>
-          <button
-            type="button"
-            className={styles.menuLink}
-            onClick={() => navigateOrScroll("community")}
-          >
-            Community
-          </button>
-          <div className={styles.menuDivider} />
-          <button
-            type="button"
-            className={styles.menuLink}
-            onClick={() => navigateOrScroll("/login")}
-          >
-            Log in
-          </button>
-          <button
-            type="button"
-            className={styles.menuLink}
-            onClick={() => navigateOrScroll("/signup")}
-          >
-            Start learning
-          </button>
-        </nav>
+        <div
+          className={styles.menuOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Main navigation"
+        >
+          <div className={styles.menuLeftStage}>
+            <div className={styles.menuAppShowcase}>
+              <div className={styles.menuQrWrap}>
+                <svg
+                  width="164"
+                  height="164"
+                  viewBox="0 0 33 33"
+                  fill="#081115"
+                  aria-label="Yuinx mobile app QR code"
+                >
+                  {/* Top-left finder */}
+                  <path d="M1 1h9v9H1V1zm2 2v5h5V3H3zm2 2h1v1H5V5z" />
+                  {/* Top-right finder */}
+                  <path d="M23 1h9v9h-9V1zm2 2v5h5V3h-5zm2 2h1v1h-1V5z" />
+                  {/* Bottom-left finder */}
+                  <path d="M1 23h9v9H1v-9zm2 2v5h5v-5H3zm2 2h1v1H5v-1z" />
+                  {/* Data modules */}
+                  <rect x="12" y="1" width="2" height="2" />
+                  <rect x="16" y="1" width="3" height="2" />
+                  <rect x="13" y="4" width="4" height="2" />
+                  <rect x="19" y="4" width="2" height="3" />
+                  <rect x="12" y="7" width="3" height="2" />
+                  <rect x="16" y="8" width="2" height="2" />
+                  <rect x="1" y="12" width="3" height="2" />
+                  <rect x="6" y="12" width="2" height="3" />
+                  <rect x="10" y="12" width="4" height="2" />
+                  <rect x="16" y="12" width="3" height="3" />
+                  <rect x="21" y="12" width="2" height="2" />
+                  <rect x="25" y="12" width="4" height="2" />
+                  <rect x="30" y="13" width="2" height="3" />
+                  <rect x="2" y="16" width="3" height="2" />
+                  <rect x="8" y="16" width="4" height="2" />
+                  <rect x="14" y="16" width="2" height="4" />
+                  <rect x="18" y="16" width="5" height="2" />
+                  <rect x="25" y="16" width="3" height="3" />
+                  <rect x="1" y="19" width="4" height="2" />
+                  <rect x="7" y="19" width="2" height="2" />
+                  <rect x="11" y="19" width="2" height="3" />
+                  <rect x="17" y="20" width="3" height="2" />
+                  <rect x="22" y="20" width="2" height="4" />
+                  <rect x="28" y="20" width="4" height="2" />
+                  <rect x="12" y="24" width="3" height="2" />
+                  <rect x="17" y="24" width="2" height="3" />
+                  <rect x="21" y="25" width="4" height="2" />
+                  <rect x="27" y="24" width="3" height="3" />
+                  <rect x="12" y="28" width="2" height="4" />
+                  <rect x="16" y="29" width="4" height="3" />
+                  <rect x="22" y="29" width="3" height="2" />
+                  <rect x="27" y="29" width="5" height="3" />
+                </svg>
+
+                <div className={styles.menuQrMascot}>
+                  <Image
+                    src="/mascot/mascot-waving.jpg"
+                    alt="Yuinx mascot"
+                    width={72}
+                    height={72}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.menuAppCopy}>
+                <h2 className={styles.menuAppTitle}>
+                  Get the mobile
+                  <br />
+                  app
+                </h2>
+                <div className={styles.menuStoreRow}>
+                  <button
+                    type="button"
+                    className={styles.menuStoreBtn}
+                    onClick={() => navigateOrScroll("/signup")}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+                    </svg>
+                    App Store
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.menuStoreBtn}
+                    onClick={() => navigateOrScroll("/signup")}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M3.6 2.3A1.4 1.4 0 0 0 3 3.5v17a1.4 1.4 0 0 0 .6 1.2l10.1-9.7L3.6 2.3zm11.4 11-2.5 2.4 5.9 3.4c.9.5 1.8-.1 1.8-1.1v-.2l-5.2-4.5zm2.5-2.6-2.5 2.4 5.2 4.5c0-.1.1-.3.1-.5V6.9c0-1-.9-1.6-1.8-1.1l-5.9 3.4 4.9 1.5z" />
+                    </svg>
+                    Google Play
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <nav className={styles.menuDrawer} aria-label="Menu links">
+            <div>
+              <p className={styles.menuSectionLabel}>Quick links</p>
+              <div className={styles.menuNavList}>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("/signup")}
+                >
+                  Yuinx Pro
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("exams")}
+                >
+                  Study plans
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("features")}
+                >
+                  <span>Features</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m9 6 6 6-6 6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("community")}
+                >
+                  Across Africa
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("/login")}
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("/signup")}
+                >
+                  Start learning
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuNavLink}
+                  onClick={() => navigateOrScroll("/login")}
+                >
+                  Support
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p className={styles.menuSectionLabel}>Popular</p>
+              <div className={styles.menuNavList}>
+                <button
+                  type="button"
+                  className={styles.menuPopularLink}
+                  onClick={() => navigateOrScroll("exams")}
+                >
+                  WAEC · Mathematics
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuPopularLink}
+                  onClick={() => navigateOrScroll("exams")}
+                >
+                  JAMB · Physics
+                </button>
+                <button
+                  type="button"
+                  className={styles.menuPopularLink}
+                  onClick={() => navigateOrScroll("exams")}
+                >
+                  NECO · Biology
+                </button>
+              </div>
+            </div>
+          </nav>
+        </div>
       ) : null}
 
       <main>
