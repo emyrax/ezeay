@@ -1,0 +1,725 @@
+.page {
+  min-height: 100dvh;
+  background: #070a13;
+  color: #ffffff;
+  font-family: var(--font-app);
+  display: flex;
+  flex-direction: column;
+  padding: 24px clamp(20px, 4vw, 40px) 36px;
+}
+
+.topBar {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.brandBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: #0f1625;
+  flex-shrink: 0;
+}
+
+.brandName {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.iconBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.iconBtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.closeBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #171c28;
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.closeBtn:hover {
+  background: #212838;
+  transform: scale(1.04);
+}
+
+.centerStage {
+  flex: 1;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 24px;
+  padding: 24px 0 40px;
+}
+
+/* ── Step 1: Intro ───────────────────────────────────────────────────────── */
+.introHeadline {
+  margin: 0;
+  font-size: clamp(28px, 4.2vw, 38px);
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+}
+
+.introAccent {
+  display: block;
+  color: #27d436;
+}
+
+.introWhite {
+  display: block;
+  color: #ffffff;
+}
+
+.introBottom {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+
+.pillCta {
+  min-width: 170px;
+  padding: 17px 36px;
+  border-radius: 999px;
+  border: none;
+  background: #f1f5f9;
+  color: #081115;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.pillCta:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+}
+
+/* ── Speech Bubble Prompt ────────────────────────────────────────────────── */
+.bubble {
+  position: relative;
+  display: inline-block;
+  padding: 14px 22px;
+  border-radius: 18px;
+  background: #1b202d;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 12px;
+  height: 12px;
+  background: #1b202d;
+  border-radius: 2px;
+}
+
+/* ── Step 2: Name Input ──────────────────────────────────────────────────── */
+.nameInput {
+  width: 100%;
+  max-width: 480px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  border: 1.5px solid #27d436;
+  background: #0d111b;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.nameInput::placeholder {
+  color: #64748b;
+}
+
+.nameInput:focus {
+  border-color: #4ade80;
+  box-shadow: 0 0 0 3px rgba(39, 212, 54, 0.18);
+}
+
+.loginHint {
+  font-size: 13px;
+  font-weight: 600;
+  color: #27d436;
+  text-decoration: none;
+}
+
+.loginHint:hover {
+  text-decoration: underline;
+}
+
+/* ── Step 3: Profile Look ────────────────────────────────────────────────── */
+.lookTitle {
+  margin: 0;
+  font-size: clamp(26px, 3.6vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.lookSubtitle {
+  margin: -14px 0 0;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.avatarGrid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4vw, 32px);
+  margin: 8px 0 4px;
+}
+
+.avatarOption {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.avatarRing {
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  padding: 4px;
+  border: 2px solid transparent;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.avatarRingSelected {
+  border-color: rgba(255, 255, 255, 0.85);
+  transform: scale(1.04);
+}
+
+.avatarCircle {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  position: relative;
+}
+
+.radioDot {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #081115;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.radioDotSelected {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.secondaryBtn {
+  width: 100%;
+  max-width: 480px;
+  padding: 15px 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #171c28;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.secondaryBtn:hover {
+  background: #202738;
+}
+
+/* ── Step 4: Streak Celebration ──────────────────────────────────────────── */
+.streakNumber {
+  margin: 0;
+  font-size: clamp(64px, 9vw, 84px);
+  font-weight: 800;
+  line-height: 0.95;
+  color: #ff784f;
+}
+
+.streakLabel {
+  margin: -12px 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #ff784f;
+}
+
+.weekRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.dayCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.dayLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.dayCircle {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #1c2230;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.dayCircleActive {
+  background: #ff784f;
+  animation: obPulseRing 2s ease-in-out infinite;
+}
+
+/* ── Step 5: First Action Cards ──────────────────────────────────────────── */
+.actionList {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.actionCard {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.06);
+  background: #171c28;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.actionCard:hover {
+  border-color: rgba(39, 212, 54, 0.45);
+  background: #1c2333;
+}
+
+.actionCardSelected {
+  border-color: #27d436;
+  background: #192623;
+}
+
+.actionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.actionDesc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+/* ── Bottom Action Bar ───────────────────────────────────────────────────── */
+.bottomRow {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.skipBtn {
+  padding: 17px 26px;
+  border-radius: 999px;
+  border: none;
+  background: #171c28;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease;
+}
+
+.skipBtn:hover {
+  background: #212838;
+}
+
+.continueBtn {
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  padding: 17px 28px;
+  border-radius: 999px;
+  border: none;
+  background: #f1f5f9;
+  color: #081115;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease, opacity 150ms ease;
+}
+
+.continueBtn:hover:not(:disabled) {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.continueBtn:disabled {
+  background: #1b202d;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 13px;
+  color: #f87171;
+}
+
+@keyframes obFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes obPopSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes obFlameDance {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.06) rotate(1.5deg);
+  }
+}
+
+@keyframes obSparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes obPulseRing {
+  0%,
+  100% {
+    box-shadow: 0 8px 24px rgba(255, 120, 79, 0.35), 0 0 0 0 rgba(255, 120, 79, 0.45);
+  }
+  50% {
+    box-shadow: 0 8px 24px rgba(255, 120, 79, 0.45), 0 0 0 8px rgba(255, 120, 79, 0);
+  }
+}
+
+@keyframes obIconFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animFadeUp {
+  animation: obFadeUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animPop {
+  animation: obPopSpring 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.delay1 {
+  animation-delay: 80ms;
+}
+
+.delay2 {
+  animation-delay: 160ms;
+}
+
+.delay3 {
+  animation-delay: 240ms;
+}
+
+.delay4 {
+  animation-delay: 320ms;
+}
+
+.flameAnimated {
+  animation: obFlameDance 2.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.sparkleAnimated {
+  animation: obSparkleTwinkle 1.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.actionIconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.actionCard:hover .actionIconWrap,
+.actionCardSelected .actionIconWrap {
+  transform: scale(1.12) rotate(-4deg);
+}
+
+.actionCardSelected .actionIconWrap {
+  animation: obIconFloat 2.4s ease-in-out infinite;
+}
+
+.progressText {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.04em;
+}
+
+.chipGrid {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.chip {
+  padding: 11px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: #141926;
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.chip:hover {
+  transform: translateY(-1px);
+  border-color: rgba(39, 212, 54, 0.5);
+}
+
+.chipSelected {
+  border-color: #27d436;
+  background: rgba(39, 212, 54, 0.16);
+  color: #7eeea0;
+}
+
+.customRow {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  gap: 8px;
+}
+
+.fieldGrid {
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.fieldFull {
+  grid-column: 1 / -1;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.fieldInput,
+.fieldTextarea {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: #0d111b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fieldInput::placeholder,
+.fieldTextarea::placeholder {
+  color: #64748b;
+}
+
+.fieldInput:focus,
+.fieldTextarea:focus {
+  border-color: #27d436;
+  box-shadow: 0 0 0 3px rgba(39, 212, 54, 0.16);
+}
+
+.fieldTextarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.addBtn {
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #171c28;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.addBtn:hover {
+  border-color: #27d436;
+  color: #27d436;
+}
+
+@media (max-width: 520px) {
+  .avatarRing {
+    width: 88px;
+    height: 88px;
+  }
+
+  .weekRow {
+    gap: 8px;
+  }
+
+  .dayCircle {
+    width: 38px;
+    height: 38px;
+  }
+
+  .fieldGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animFadeUp,
+  .animPop,
+  .flameAnimated,
+  .sparkleAnimated,
+  .dayCircleActive,
+  .actionCardSelected .actionIconWrap {
+    animation: none !important;
+  }
+
+  .actionIconWrap,
+  .avatarRing,
+  .continueBtn,
+  .pillCta {
+    transition: none !important;
+  }
+}

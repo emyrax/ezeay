@@ -23,7 +23,7 @@ const checks = [
   { path: "/login", mode: "api", expect: [200] },
   { path: "/signup", mode: "api", expect: [200] },
   { path: "/app", mode: "api", expect: [307], locationIncludes: "/login" },
-  { path: "/onboarding", mode: "api", expect: [307], locationIncludes: "/login" },
+  { path: "/onboarding", mode: "api", expect: [200] },
   // Browser navigations may be intercepted by Clerk's dev-instance handshake
   // before reaching the app; assert a redirect happens either way.
   { path: "/app", mode: "browser", expect: [307] },

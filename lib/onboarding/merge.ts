@@ -9,8 +9,12 @@ import { uniqueStrings } from "./steps";
 
 export function answersToProfileUpdates(
   answers: OnboardingAnswers,
-): Partial<UserProfile> {
+): Partial<UserProfile> & Record<string, unknown> {
   const subjects = uniqueStrings(answers.subjects).slice(0, MAX_SUBJECTS);
+  const interests = uniqueStrings(answers.interests ?? []);
+  const skills = uniqueStrings(answers.skills ?? []);
+  const tradeSkills = uniqueStrings(answers.tradeSkills ?? []);
+  const languages = uniqueStrings(answers.languages ?? []);
   const school = answers.school.trim();
   const grade = answers.grade.trim();
   const degree = answers.degree.trim();
@@ -33,8 +37,30 @@ export function answersToProfileUpdates(
     degree: degree || undefined,
     majorCourse: majorCourse || undefined,
     subjects,
-    interests: subjects,
+    interests: interests.length > 0 ? interests : subjects,
     learningGoals,
+    ...(skills.length > 0 ? { skills } : {}),
+    ...(tradeSkills.length > 0 ? { tradeSkills } : {}),
+    ...(languages.length > 0 ? { languages } : {}),
+    ...(answers.availability ? { availability: answers.availability } : {}),
+    ...(answers.collarType ? { collarType: answers.collarType } : {}),
+    ...(answers.industry?.trim() ? { industry: answers.industry.trim() } : {}),
+    ...(answers.jobTitle?.trim() ? { jobTitle: answers.jobTitle.trim() } : {}),
+    ...(answers.company?.trim() ? { company: answers.company.trim() } : {}),
+    ...(answers.department?.trim()
+      ? { department: answers.department.trim() }
+      : {}),
+    ...(typeof answers.yearsOfTradeExperience === "number" &&
+    answers.yearsOfTradeExperience >= 0
+      ? { yearsOfTradeExperience: answers.yearsOfTradeExperience }
+      : {}),
+    ...(answers.headline?.trim() ? { headline: answers.headline.trim() } : {}),
+    ...(answers.bio?.trim() ? { bio: answers.bio.trim() } : {}),
+    ...(answers.location?.trim() ? { location: answers.location.trim() } : {}),
+    ...(answers.website?.trim() ? { website: answers.website.trim() } : {}),
+    ...(answers.linkedInUrl?.trim()
+      ? { linkedInUrl: answers.linkedInUrl.trim() }
+      : {}),
     educationLevel: degree || schoolType?.educationLevel || undefined,
     level: grade || undefined,
     university:

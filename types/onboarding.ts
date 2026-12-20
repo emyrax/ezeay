@@ -1,3 +1,5 @@
+import type { Availability, CollarType } from "./user";
+
 export type OnboardingStepId =
   | "welcome"
   | "language"
@@ -28,6 +30,22 @@ export interface OnboardingAnswers {
   majorCourse: string;
   subjects: string[];
   learningGoals: string[];
+  interests?: string[];
+  skills?: string[];
+  tradeSkills?: string[];
+  languages?: string[];
+  availability?: Availability;
+  collarType?: CollarType;
+  industry?: string;
+  jobTitle?: string;
+  company?: string;
+  department?: string;
+  yearsOfTradeExperience?: number;
+  headline?: string;
+  bio?: string;
+  location?: string;
+  website?: string;
+  linkedInUrl?: string;
 }
 
 export type OnboardingErrorKey =
