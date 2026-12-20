@@ -1,8 +1,23 @@
 import type { Metadata, Viewport } from "next";
+import { Playfair_Display, Space_Grotesk } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ProfileProvider } from "../lib/profile";
 import { ThemeProvider } from "../components/theme/ThemeProvider";
 import "./globals.css";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  variable: "--font-playfair-display",
+  display: "swap",
+});
 
 const themeScript = `(function(){try{var raw=localStorage.getItem("@yuinx_theme_v1");var mode="dark";if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.state&&parsed.state.mode){mode=parsed.state.mode;}}var resolved=mode==="light"?"light":mode==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):"dark";document.documentElement.dataset.theme=resolved;document.documentElement.style.colorScheme=resolved;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
@@ -42,7 +57,11 @@ export default function RootLayout({
 }) {
   return (
     <ClerkProvider afterSignOutUrl="/">
-      <html lang="en" suppressHydrationWarning>
+      <html
+        lang="en"
+        className={`${spaceGrotesk.variable} ${playfairDisplay.variable}`}
+        suppressHydrationWarning
+      >
         <body>
           <script dangerouslySetInnerHTML={{ __html: themeScript }} />
           <ThemeProvider>

@@ -1,35 +1,190 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useState, type CSSProperties } from "react";
-import { useViewport, contentWidth, columnsFor } from "../../lib/useViewport";
-import {
-  ACCENTS,
-  AFRICAN_COUNTRIES,
-  colors,
-  FAQS,
-  FEATURES,
-  METRICS,
-  NAV,
-  radii,
-  STEPS,
-  SUBJECT_CHIPS,
-} from "./data";
-import { LandingIcon, type LandingIconName } from "./LandingIcon";
+import { useEffect, useRef, useState } from "react";
+import { AFRICAN_COUNTRIES, METRICS } from "./data";
+import styles from "./LandingPage.module.css";
 
-function scrollToSection(id: string) {
-  if (typeof document === "undefined") return;
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+type PillItem = {
+  label: string;
+  color: string;
+  bg: string;
+  symbol: "math" | "bio" | "chem" | "phys" | "lang" | "code" | "econ" | "hist" | "exam";
+};
+
+const SUBJECT_PILLS: PillItem[] = [
+  { label: "Mathematics", color: "#27d436", bg: "rgba(39,212,54,0.16)", symbol: "math" },
+  { label: "Biology", color: "#22c55e", bg: "rgba(34,197,94,0.16)", symbol: "bio" },
+  { label: "Chemistry", color: "#10b981", bg: "rgba(16,185,129,0.16)", symbol: "chem" },
+  { label: "Physics", color: "#34d399", bg: "rgba(52,211,153,0.16)", symbol: "phys" },
+  { label: "English", color: "#60a5fa", bg: "rgba(96,165,250,0.16)", symbol: "lang" },
+  { label: "Computer Science", color: "#38bdf8", bg: "rgba(56,189,248,0.16)", symbol: "code" },
+  { label: "Economics", color: "#4ade80", bg: "rgba(74,222,128,0.16)", symbol: "econ" },
+  { label: "History", color: "#a3e635", bg: "rgba(163,230,53,0.16)", symbol: "hist" },
+];
+
+const EXAM_PILLS: PillItem[] = [
+  { label: "WAEC · Mathematics", color: "#27d436", bg: "rgba(39,212,54,0.18)", symbol: "exam" },
+  { label: "JAMB · Physics", color: "#38bdf8", bg: "rgba(56,189,248,0.18)", symbol: "exam" },
+  { label: "NECO · Biology", color: "#4ade80", bg: "rgba(74,222,128,0.18)", symbol: "exam" },
+  { label: "IGCSE · Chemistry", color: "#34d399", bg: "rgba(52,211,153,0.18)", symbol: "exam" },
+  { label: "SAT · Practice", color: "#60a5fa", bg: "rgba(96,165,250,0.18)", symbol: "math" },
+  { label: "University · Computer Science", color: "#22c55e", bg: "rgba(34,197,94,0.18)", symbol: "code" },
+];
+
+const FOOTER_COLUMNS = [
+  {
+    heading: "Yuinx",
+    links: [
+      { label: "Homepage", action: "top" },
+      { label: "Features", action: "features" },
+      { label: "Study plans", action: "exams" },
+      { label: "Community", action: "community" },
+      { label: "Login", action: "/login" },
+    ],
+  },
+  {
+    heading: "Company",
+    links: [
+      { label: "About", action: "top" },
+      { label: "Across Africa", action: "community" },
+      { label: "Safety", action: "/signup" },
+      { label: "Support", action: "/login" },
+    ],
+  },
+  {
+    heading: "Features",
+    links: [
+      { label: "AI Tutor", action: "/signup" },
+      { label: "AI Flashcards", action: "/signup" },
+      { label: "AI Quizzes", action: "/signup" },
+      { label: "Study Plans", action: "exams" },
+      { label: "Mock Exams", action: "exams" },
+      { label: "Offline Learning", action: "features" },
+    ],
+  },
+] as const;
+
+const LEGAL_LINKS = [
+  "Privacy Policy",
+  "Guidelines",
+  "Terms of Use",
+  "Safety",
+  "Contact",
+  "Cookie Settings",
+] as const;
+
+function PillGlyph({ symbol, color }: { symbol: PillItem["symbol"]; color: string }) {
+  switch (symbol) {
+    case "math":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="4" />
+          <path d="M8 10h4M10 8v4M14 15h2M8 15h4" />
+        </svg>
+      );
+    case "bio":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M7 20h10M12 16v4M9 4h6l-1 8a2 2 0 0 1-4 0L9 4z" />
+        </svg>
+      );
+    case "chem":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3" />
+        </svg>
+      );
+    case "phys":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.2" fill={color} stroke="none" />
+          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)" />
+          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-35 12 12)" />
+        </svg>
+      );
+    case "code":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m8 9-4 3 4 3M16 9l4 3-4 3M13 6l-2 12" />
+        </svg>
+      );
+    case "econ":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 17l6-6 4 4 6-7M15 8h5v5" />
+        </svg>
+      );
+    case "hist":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h10M4 18h14" />
+        </svg>
+      );
+    case "exam":
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="5" y="4" width="14" height="16" rx="3" />
+          <path d="M9 9h6M9 13h6M9 17h4" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" />
+        </svg>
+      );
+  }
 }
 
 export default function LandingPage() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
-  const { width, isWide, isCompact } = useViewport();
-  const glowScale = Math.max(0.42, Math.min(1, width / 1180));
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [countryOpen, setCountryOpen] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState(
+    AFRICAN_COUNTRIES.find((c) => c.code === "ng") ?? AFRICAN_COUNTRIES[0],
+  );
+  const flagStripRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    scrollLeft: 0,
+  });
+  const [isDraggingFlags, setIsDraggingFlags] = useState(false);
+
+  const handleFlagMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = flagStripRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      scrollLeft: el.scrollLeft,
+    };
+    setIsDraggingFlags(true);
+  };
+
+  const handleFlagMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = flagStripRef.current;
+    if (!el || !dragStateRef.current.active) return;
+    const deltaX = e.clientX - dragStateRef.current.startX;
+    if (Math.abs(deltaX) > 4) {
+      dragStateRef.current.moved = true;
+    }
+    el.scrollLeft = dragStateRef.current.scrollLeft - deltaX;
+  };
+
+  const endFlagDrag = () => {
+    if (!dragStateRef.current.active) return;
+    dragStateRef.current.active = false;
+    setIsDraggingFlags(false);
+  };
 
   useEffect(() => {
     if (isLoaded && isSignedIn) {
@@ -37,1415 +192,498 @@ export default function LandingPage() {
     }
   }, [isLoaded, isSignedIn, router]);
 
-  const start = () => router.push("/signup");
-  const signIn = () => router.push("/login");
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 360);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const navigateOrScroll = (target: string) => {
+    setMenuOpen(false);
+    if (target.startsWith("/")) {
+      router.push(target);
+      return;
+    }
+    if (target === "top") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    document.getElementById(target)?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.bgGradient} />
-      <div
-        style={{
-          ...styles.heroGlowOne,
-          width: 620 * glowScale,
-          height: 620 * glowScale,
-          borderRadius: 310 * glowScale,
-          top: -220 * glowScale,
-          right: -160 * glowScale,
-        }}
-      />
-      <div
-        style={{
-          ...styles.heroGlowTwo,
-          width: 520 * glowScale,
-          height: 520 * glowScale,
-          borderRadius: 260 * glowScale,
-          top: 520 * glowScale,
-          left: -220 * glowScale,
-        }}
-      />
+    <div className={styles.page}>
+      {/* Floating Top Navigation */}
+      <header className={styles.topNav}>
+        <button
+          type="button"
+          className={styles.navBrand}
+          onClick={() => navigateOrScroll("top")}
+          aria-label="Yuinx home"
+        >
+          <span className={styles.navLogoBadge}>
+            <Image
+              src="/brand/yuinx-mark.jpg"
+              alt="Yuinx"
+              width={44}
+              height={44}
+              priority
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </span>
+          <span
+            className={`${styles.navWordmark} ${
+              scrolled ? styles.navWordmarkHidden : ""
+            }`}
+          >
+            Yuinx
+          </span>
+        </button>
 
-      <div style={styles.content}>
-        <div style={styles.navWrap}>
-          <div style={styles.nav}>
-            <button
-              type="button"
-              onClick={() => scrollToSection("top")}
-              style={styles.brand}
-              aria-label="Yuinx home"
+        <div className={styles.navActions}>
+          <button
+            type="button"
+            className={`${styles.navGetStarted} ${
+              scrolled ? "" : styles.navGetStartedHidden
+            }`}
+            onClick={() => router.push("/signup")}
+          >
+            Get started
+          </button>
+          <button
+            type="button"
+            className={styles.menuBtn}
+            aria-label="Toggle navigation menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
             >
-              <Image
-                src="/brand/yuinx-mark.jpg"
-                alt="Yuinx"
-                width={44}
-                height={44}
-                style={{ ...styles.brandMark, borderRadius: 12 }}
-                priority
-              />
-              <span
-                style={{
-                  fontSize: 22,
-                  fontWeight: 800,
-                  letterSpacing: -0.6,
-                  color: colors.text,
-                }}
+              {menuOpen ? (
+                <path d="M6 6l12 12M18 6L6 18" />
+              ) : (
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              )}
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {menuOpen ? (
+        <nav className={styles.menuDropdown} aria-label="Main navigation">
+          <button
+            type="button"
+            className={styles.menuLink}
+            onClick={() => navigateOrScroll("features")}
+          >
+            Features
+          </button>
+          <button
+            type="button"
+            className={styles.menuLink}
+            onClick={() => navigateOrScroll("exams")}
+          >
+            Study plans
+          </button>
+          <button
+            type="button"
+            className={styles.menuLink}
+            onClick={() => navigateOrScroll("community")}
+          >
+            Community
+          </button>
+          <div className={styles.menuDivider} />
+          <button
+            type="button"
+            className={styles.menuLink}
+            onClick={() => navigateOrScroll("/login")}
+          >
+            Log in
+          </button>
+          <button
+            type="button"
+            className={styles.menuLink}
+            onClick={() => navigateOrScroll("/signup")}
+          >
+            Start learning
+          </button>
+        </nav>
+      ) : null}
+
+      <main>
+        {/* Hero Block */}
+        <section className={styles.heroWrap}>
+          <div className={styles.heroCard}>
+            <div className={styles.heroInner}>
+              <h1 className={styles.heroTitle}>
+                THE NEW
+                <br />
+                WAY TO
+                <br />
+                LEARN
+              </h1>
+              <button
+                type="button"
+                className={styles.heroCta}
+                onClick={() => router.push("/signup")}
               >
-                Yuinx
-              </span>
-            </button>
-
-            {!isCompact ? (
-              <nav style={styles.navLinks}>
-                {NAV.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => scrollToSection(item.href)}
-                    onMouseEnter={() => setHovered(item.label)}
-                    onMouseLeave={() => setHovered(null)}
-                    style={styles.navLink}
-                  >
-                    <span
-                      style={{
-                        ...styles.navLinkText,
-                        color:
-                          hovered === item.label
-                            ? colors.text
-                            : colors.textMuted,
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-              </nav>
-            ) : null}
-
-            <div style={styles.navActions}>
-              {!isCompact ? (
-                <button type="button" onClick={signIn} style={styles.signInButton}>
-                  <span style={styles.signInText}>Sign in</span>
-                </button>
-              ) : null}
-              <button type="button" onClick={start} style={styles.navCta}>
-                <span style={styles.navCtaText}>Get started</span>
-                <LandingIcon name="arrow-right" size={16} color="#FFFFFF" />
+                Start learning
               </button>
             </div>
+
+            <div className={styles.heroMascot}>
+              <Image
+                src="/mascot/mascot-waving.jpg"
+                alt="Yuinx mascot"
+                width={440}
+                height={440}
+                priority
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </div>
           </div>
-        </div>
+        </section>
 
-        <section style={styles.hero} id="top">
-          <div
-            style={{
-              ...styles.heroInner,
-              ...(isWide ? styles.heroInnerWide : null),
-            }}
-          >
-            <div
-              style={{
-                ...styles.heroCopy,
-                ...(isWide ? styles.heroCopyWide : null),
-              }}
-            >
-              <div style={styles.heroPill}>
-                <div style={styles.heroPillDots}>
-                  {[AFRICAN_COUNTRIES[25], AFRICAN_COUNTRIES[38], AFRICAN_COUNTRIES[45]]
-                    .filter(Boolean)
-                    .map((country) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={country.code}
-                        src={country.flagUrl}
-                        alt=""
-                        width={16}
-                        height={16}
-                        style={styles.pillFlag}
-                      />
-                    ))}
-                </div>
-                <span style={styles.heroPillText}>
-                  Now onboarding across all 54 African countries
-                </span>
-              </div>
-
-              <h1
-                style={{
-                  ...styles.heroTitle,
-                  ...(isWide ? styles.heroTitleWide : null),
-                }}
+        {/* Subject Pill Strip */}
+        <section className={styles.subjectStrip} aria-label="Subjects">
+          <span className={styles.subjectLabel}>Get help in:</span>
+          <div className={styles.pillRow}>
+            {SUBJECT_PILLS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className={styles.pill}
+                onClick={() => router.push("/signup")}
               >
-                Turn your curiosity into a{" "}
-                <span style={styles.heroHighlight}>path you finish.</span>
-              </h1>
-
-              <p style={styles.heroSub}>
-                Yuinx is an AI-powered adaptive learning platform that builds a
-                path around what you want to learn — then helps you show up long
-                enough to master it.
-              </p>
-
-              <div style={styles.heroActions}>
-                <button type="button" onClick={start} style={styles.heroPrimary}>
-                  <span style={styles.heroPrimaryText}>Start your path</span>
-                  <LandingIcon name="arrow-right" size={18} color="#FFFFFF" />
-                </button>
-                <button type="button" onClick={signIn} style={styles.heroSecondary}>
-                  <span style={styles.heroSecondaryText}>
-                    I already have an account
-                  </span>
-                </button>
-              </div>
-
-              <div style={styles.trustRow}>
-                <TrustItem icon="check-circle" text="Free to start" />
-                <TrustItem icon="devices" text="Mobile + web" />
-                <TrustItem icon="wifi-off" text="Offline study tools" />
-              </div>
-            </div>
-
-            <div style={styles.heroVisualWrap}>
-              <HeroVisual compact={!isWide} />
-            </div>
-          </div>
-
-          <div style={styles.subjectWrap}>
-            {SUBJECT_CHIPS.map((subject) => (
-              <div key={subject} style={styles.subjectChip}>
-                <span style={styles.subjectText}>{subject}</span>
-              </div>
+                <span className={styles.pillIcon} style={{ background: item.bg }}>
+                  <PillGlyph symbol={item.symbol} color={item.color} />
+                </span>
+                {item.label}
+              </button>
             ))}
           </div>
         </section>
 
-        <MetricStrip />
-        <FeaturesSection width={width} />
-        <HowItWorksSection width={width} />
-        <AfricaSection width={width} />
-        <FaqSection />
-        <FinalCta onStart={start} onSignIn={signIn} width={width} />
+        {/* Feature Showcase */}
+        <section id="features" className={styles.section}>
+          <span className={styles.sectionGlyph} aria-hidden="true">
+            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+              <path
+                d="M36 10l3.2 13.8L53 27l-13.8 3.2L36 44l-3.2-13.8L19 27l13.8-3.2L36 10z"
+                stroke="#27d436"
+                strokeWidth="4"
+                strokeLinejoin="round"
+                fill="rgba(39,212,54,0.16)"
+              />
+              <path d="M16 10v10M11 15h10M16 42v10M11 47h10" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round" />
+            </svg>
+          </span>
 
-        <footer style={styles.footer}>
-          <div style={styles.footerInner}>
-            <div style={styles.footerBrand}>
-              <div style={styles.footerBrandRow}>
-                <Image
-                  src="/mascot/mascot-waving.jpg"
-                  alt=""
-                  width={46}
-                  height={52}
-                  style={{ objectFit: "contain" }}
-                />
-                <span style={styles.footerBrandText}>Yuinx</span>
+          <h2 className={styles.sectionTitle}>
+            A cool 24/7, free tutor. All you need for your exams &amp; better grades
+          </h2>
+          <p className={styles.sectionSubtitle}>
+            All you need to solve your homework &amp; prep your exams
+          </p>
+
+          <div className={styles.featureTrack}>
+            <article className={`${styles.featureCard} ${styles.cardGreen}`}>
+              <h3 className={styles.featureCardTitle}>Yuinx - 24/7 tutor</h3>
+              <div className={styles.featureMockup}>
+                <div className={styles.mockupMascot}>
+                  <Image
+                    src="/mascot/mascot-waving.jpg"
+                    alt="Yuinx AI tutor"
+                    width={68}
+                    height={68}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                </div>
+                <div className={styles.mockupLine} />
+                <div className={styles.mockupLineShort} />
               </div>
-              <p style={styles.footerTagline}>
-                An AI-powered adaptive learning platform built around your
-                curiosity.
-              </p>
-              <div style={styles.footerAfrica}>
-                <LandingIcon name="earth" size={14} color={colors.textSubtle} />
-                <span style={styles.footerNote}>
-                  Built for learners across Africa
-                </span>
+            </article>
+
+            <article className={`${styles.featureCard} ${styles.cardMint}`}>
+              <h3 className={styles.featureCardTitle}>Study plans</h3>
+              <div className={styles.featureMockup}>
+                <div className={styles.mockupChecklist}>
+                  <div className={styles.mockupCheckItem}>
+                    <span style={{ color: "#15803d" }}>✓</span> Quadratic equations
+                  </div>
+                  <div className={styles.mockupCheckItem}>
+                    <span style={{ color: "#15803d" }}>✓</span> Cell biology review
+                  </div>
+                  <div className={styles.mockupCheckItem}>
+                    <span style={{ color: "#64748b" }}>○</span> Practice quiz · 10 min
+                  </div>
+                </div>
               </div>
-            </div>
+            </article>
 
-            <div style={styles.footerColumns}>
-              <FooterColumn
-                title="Product"
-                links={[
-                  { label: "Features", action: () => scrollToSection("features") },
-                  {
-                    label: "How it works",
-                    action: () => scrollToSection("how-it-works"),
-                  },
-                  { label: "FAQ", action: () => scrollToSection("faq") },
-                ]}
-              />
-              <FooterColumn
-                title="Start"
-                links={[
-                  { label: "Create an account", action: start },
-                  { label: "Sign in", action: signIn },
-                ]}
-              />
-              <FooterColumn
-                title="Explore"
-                links={[
-                  { label: "Subjects", action: () => scrollToSection("features") },
-                  {
-                    label: "Across Africa",
-                    action: () => scrollToSection("africa"),
-                  },
-                ]}
-              />
-            </div>
+            <article className={`${styles.featureCard} ${styles.cardSky}`}>
+              <h3 className={styles.featureCardTitle}>Mock Exams</h3>
+              <div className={`${styles.featureMockup} ${styles.featureMockupTilt}`}>
+                <span className={styles.mockupBadge}>2026</span>
+                <div className={styles.mockupLine} />
+                <div className={styles.mockupLineShort} />
+                <div className={styles.mockupLine} />
+              </div>
+            </article>
           </div>
-          <div style={styles.footerBottom}>
-            <span style={styles.footerCopyright}>
-              © 2026 Yuinx. Learn with intent.
-            </span>
-            <span style={styles.footerCopyright}>Made for curious minds.</span>
-          </div>
-        </footer>
-      </div>
-    </div>
-  );
-}
+        </section>
 
-function TrustItem({ icon, text }: { icon: LandingIconName; text: string }) {
-  return (
-    <div style={styles.trustItem}>
-      <LandingIcon name={icon} size={14} color={colors.green} />
-      <span style={styles.trustText}>{text}</span>
-    </div>
-  );
-}
+        {/* Ready for Exam Day */}
+        <section id="exams" className={styles.section}>
+          <span className={styles.sectionGlyph} aria-hidden="true">
+            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+              <rect x="10" y="14" width="44" height="38" rx="10" stroke="#38bdf8" strokeWidth="4.5" />
+              <path d="M22 8v10M42 8v10M10 26h44" stroke="#38bdf8" strokeWidth="4.5" strokeLinecap="round" />
+              <path d="M24 39l6 6 12-12" stroke="#27d436" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
 
-function FooterColumn({
-  title,
-  links,
-}: {
-  title: string;
-  links: { label: string; action: () => void }[];
-}) {
-  return (
-    <div style={styles.footerColumn}>
-      <span style={styles.footerColumnTitle}>{title}</span>
-      {links.map((link) => (
-        <button
-          key={link.label}
-          type="button"
-          onClick={link.action}
-          style={styles.footerLinkButton}
-        >
-          <span style={styles.footerLink}>{link.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
+          <h2 className={styles.sectionTitle}>Ready for exam day</h2>
+          <p className={styles.sectionSubtitle}>
+            Study plans by subject and exam. Explore the topics and try the first activity.
+          </p>
 
-function SectionHeading({
-  eyebrow,
-  title,
-  subtitle,
-  align = "center",
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle?: string;
-  align?: "center" | "left";
-}) {
-  return (
-    <div
-      style={{
-        ...styles.heading,
-        ...(align === "left" ? styles.headingLeft : null),
-      }}
-    >
-      <span style={styles.eyebrow}>{eyebrow}</span>
-      <h2
-        style={{
-          ...styles.headingTitle,
-          ...(align === "left" ? styles.headingTitleLeft : null),
-        }}
-      >
-        {title}
-      </h2>
-      {subtitle ? (
-        <p
-          style={{
-            ...styles.headingSub,
-            ...(align === "left" ? styles.headingSubLeft : null),
-          }}
-        >
-          {subtitle}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function MetricStrip() {
-  return (
-    <div style={styles.metricSection} id="metrics">
-      <div style={styles.metricRow}>
-        {METRICS.map((metric) => (
-          <div key={metric.label} style={styles.metricCard}>
-            <span style={styles.metricValue}>{metric.value}</span>
-            <span style={styles.metricLabel}>{metric.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function FeaturesSection({ width }: { width: number }) {
-  const columns = columnsFor(width, 1, 2, 3);
-  const gap = 16;
-  const inner = contentWidth(width);
-  const cardWidth = (inner - gap * (columns - 1)) / columns;
-
-  return (
-    <section style={styles.section} id="features">
-      {width >= 1080 ? (
-        <div style={styles.featureMascot} aria-hidden="true">
-          <Image
-            src="/mascot/mascot-waving.jpg"
-            alt=""
-            width={120}
-            height={144}
-            style={{ objectFit: "contain" }}
-          />
-        </div>
-      ) : null}
-      <SectionHeading
-        eyebrow="WHY YUINX"
-        title="Not another course library. A path with momentum."
-        subtitle="Every part of the app is designed to turn a curious moment into a habit you can keep."
-      />
-      <div style={{ ...styles.grid, width: inner, gap }}>
-        {FEATURES.map((feature) => {
-          const accent = ACCENTS[feature.accent] ?? colors.blue;
-          return (
-            <div
-              key={feature.title}
-              style={{ ...styles.featureCard, width: cardWidth }}
-            >
-              <div
-                style={{
-                  ...styles.featureIcon,
-                  backgroundColor: `${accent}1F`,
-                }}
+          <div className={styles.examGrid}>
+            {EXAM_PILLS.map((exam) => (
+              <button
+                key={exam.label}
+                type="button"
+                className={styles.pill}
+                onClick={() => router.push("/signup")}
               >
-                <LandingIcon
-                  name={feature.icon}
-                  size={22}
-                  color={accent}
-                />
-              </div>
-              <h3 style={styles.featureTitle}>{feature.title}</h3>
-              <p style={styles.featureDescription}>{feature.description}</p>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function HowItWorksSection({ width }: { width: number }) {
-  const columns = columnsFor(width, 1, 3, 3);
-  const gap = 16;
-  const inner = contentWidth(width);
-  const cardWidth = (inner - gap * (columns - 1)) / columns;
-
-  return (
-    <section style={styles.section} id="how-it-works">
-      <SectionHeading
-        eyebrow="HOW IT WORKS"
-        title="Three steps from curiosity to momentum."
-        subtitle="No placement exam. No overwhelming catalogue. Just a clear starting point."
-      />
-      <div style={{ ...styles.grid, width: inner, gap }}>
-        {STEPS.map((step, index) => (
-          <div key={step.number} style={{ ...styles.stepCard, width: cardWidth }}>
-            <div style={styles.stepTop}>
-              <span style={styles.stepNumber}>{step.number}</span>
-              {index < STEPS.length - 1 ? (
-                <LandingIcon
-                  name="arrow-right"
-                  size={18}
-                  color={colors.textSubtle}
-                />
-              ) : (
-                <LandingIcon
-                  name="check-circle-outline"
-                  size={18}
-                  color={colors.green}
-                />
-              )}
-            </div>
-            <h3 style={styles.stepTitle}>{step.title}</h3>
-            <p style={styles.stepDescription}>{step.description}</p>
+                <span className={styles.pillIcon} style={{ background: exam.bg }}>
+                  <PillGlyph symbol={exam.symbol} color={exam.color} />
+                </span>
+                {exam.label}
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
-function AfricaSection({ width }: { width: number }) {
-  const columns = columnsFor(width, 2, 4, 6);
-  const gap = 10;
-  const inner = contentWidth(width);
-  const cardWidth = (inner - gap * (columns - 1)) / columns;
-
-  return (
-    <section style={styles.africaSection} id="africa">
-      <div style={{ ...styles.africaInner, width: inner }}>
-        <SectionHeading
-          eyebrow="BUILT ACROSS AFRICA"
-          title="All 54 countries. One place to start."
-          subtitle="Country selection is live for every African country, each with its flag. Your context should shape your path."
-        />
-        <div style={{ ...styles.africaGrid, gap }}>
-          {AFRICAN_COUNTRIES.map((country) => (
-            <div
-              key={country.code}
-              style={{ ...styles.countryChip, width: cardWidth }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={country.flagUrl}
-                alt=""
-                width={28}
-                height={20}
-                loading="lazy"
-                style={styles.countryFlag}
-              />
-              <span style={styles.countryName}>{country.name}</span>
-            </div>
-          ))}
-        </div>
-        <p style={styles.africaNote}>
-          Missing your country? The list is intentionally focused on Africa for
-          now. More regions can be added without losing your profile.
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function FaqSection() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-
-  return (
-    <section style={styles.section} id="faq">
-      <SectionHeading
-        eyebrow="QUESTIONS"
-        title="A few things worth knowing."
-        subtitle="Straight answers, no fine-print theatre."
-      />
-      <div style={styles.faqList}>
-        {FAQS.map((faq, index) => {
-          const open = openIndex === index;
-          return (
-            <button
-              key={faq.question}
-              type="button"
-              onClick={() => setOpenIndex(open ? null : index)}
-              aria-expanded={open}
-              style={{
-                ...styles.faqItem,
-                ...(open ? styles.faqItemOpen : null),
-              }}
-            >
-              <div style={styles.faqQuestionRow}>
-                <span style={styles.faqQuestion}>{faq.question}</span>
-                <LandingIcon
-                  name={open ? "minus" : "plus"}
-                  size={20}
-                  color={open ? colors.blueSoft : colors.textSubtle}
-                />
-              </div>
-              {open ? <p style={styles.faqAnswer}>{faq.answer}</p> : null}
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function FinalCta({
-  onStart,
-  onSignIn,
-  width,
-}: {
-  onStart: () => void;
-  onSignIn: () => void;
-  width: number;
-}) {
-  return (
-    <section style={styles.finalSection}>
-      <div style={styles.finalCard}>
-        <div style={styles.finalGlow} />
-        {width >= 1024 ? (
-          <div style={styles.finalMascot} aria-hidden="true">
-            <Image
-              src="/mascot/mascot-celebrating.jpg"
-              alt=""
-              width={104}
-              height={104}
-              style={{ objectFit: "contain" }}
-            />
-          </div>
-        ) : null}
-        <span style={styles.finalEyebrow}>YOUR NEXT LEVEL</span>
-        <h2 style={styles.finalTitle}>
-          Start with one subject.
-          <br />
-          Keep going with a path.
-        </h2>
-        <p style={styles.finalSub}>
-          Build a learning habit that knows where you are and where you want to
-          go.
-        </p>
-        <div style={styles.finalActions}>
-          <button type="button" onClick={onStart} style={styles.primaryButton}>
-            <span style={styles.primaryButtonText}>Start your path</span>
-            <LandingIcon name="arrow-right" size={18} color="#FFFFFF" />
-          </button>
           <button
             type="button"
-            onClick={onSignIn}
-            style={styles.secondaryButton}
+            className={styles.examCta}
+            onClick={() => router.push("/signup")}
           >
-            <span style={styles.secondaryButtonText}>I have an account</span>
+            View all
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
           </button>
-        </div>
-      </div>
-    </section>
-  );
-}
+        </section>
 
-function HeroVisual({ compact }: { compact: boolean }) {
-  const rows = [
-    { icon: "compass-outline" as LandingIconName, label: "Biology basics", xp: "+40 XP" },
-    { icon: "robot-outline" as LandingIconName, label: "Ask the AI tutor", xp: "Live" },
-    { icon: "trophy-outline" as LandingIconName, label: "Trophy unlocked", xp: "New" },
-  ];
-
-  return (
-    <div
-      style={{
-        ...styles.heroCard,
-        width: compact ? "100%" : 400,
-        maxWidth: 420,
-      }}
-    >
-      <div style={styles.heroCardHeader}>
-        <div>
-          <span style={styles.heroCardEyebrow}>YOUR PATH</span>
-          <span style={styles.heroCardTitle}>Level 12 · Explorer</span>
-        </div>
-        <div style={styles.streakPill}>
-          <LandingIcon name="fire" size={14} color={colors.amber} />
-          <span style={styles.streakText}>14 day streak</span>
-        </div>
-      </div>
-
-      <div style={styles.progressTrack}>
-        <div style={styles.progressFill} />
-      </div>
-      <span style={styles.progressLabel}>720 / 1,000 XP to next level</span>
-
-      <div style={styles.heroRows}>
-        {rows.map((row) => (
-          <div key={row.label} style={styles.heroRow}>
-            <div style={styles.heroRowIcon}>
-              <LandingIcon name={row.icon} size={18} color={colors.blueSoft} />
-            </div>
-            <span style={styles.heroRowLabel}>{row.label}</span>
-            <span style={styles.heroRowXp}>{row.xp}</span>
+        {/* Social Proof Section */}
+        <section id="community" className={styles.socialSection}>
+          <div
+            ref={flagStripRef}
+            className={`${styles.socialBgScroll} ${
+              isDraggingFlags ? styles.socialBgScrollDragging : ""
+            }`}
+            aria-label="Scrollable country flags"
+            onMouseDown={handleFlagMouseDown}
+            onMouseMove={handleFlagMouseMove}
+            onMouseUp={endFlagDrag}
+            onMouseLeave={endFlagDrag}
+          >
+            {AFRICAN_COUNTRIES.map((country) => {
+              const isSelected = selectedCountry.code === country.code;
+              return (
+                <button
+                  key={country.code}
+                  type="button"
+                  className={`${styles.socialCard} ${
+                    isSelected ? styles.socialCardActive : ""
+                  }`}
+                  onClick={() => {
+                    if (!dragStateRef.current.moved) {
+                      setSelectedCountry(country);
+                    }
+                  }}
+                >
+                  <Image
+                    src={`https://flagcdn.com/w320/${country.code}.png`}
+                    alt={`${country.name} flag`}
+                    width={185}
+                    height={290}
+                    draggable={false}
+                    className={styles.socialCardImg}
+                  />
+                  <span className={styles.socialCardShade}>{country.name}</span>
+                </button>
+              );
+            })}
           </div>
-        ))}
-      </div>
+          <div className={styles.socialOverlay} aria-hidden="true" />
 
-      <div style={styles.heroMascot} aria-hidden="true">
-        <Image
-          src="/mascot/mascot-waving.jpg"
-          alt=""
-          width={104}
-          height={124}
-          style={{ objectFit: "contain" }}
-        />
-      </div>
+          <div className={styles.socialContent}>
+            <span className={styles.sectionGlyph} aria-hidden="true">
+              <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+                <path
+                  d="M26 44s-14-8.4-14-18a8 8 0 0 1 14-5.2A8 8 0 0 1 40 26c0 9.6-14 18-14 18z"
+                  stroke="#27d436"
+                  strokeWidth="4.5"
+                  strokeLinejoin="round"
+                  fill="rgba(39,212,54,0.16)"
+                />
+                <path
+                  d="M38 48s-10-6-10-13a5.8 5.8 0 0 1 10-3.8A5.8 5.8 0 0 1 48 35c0 7-10 13-10 13z"
+                  stroke="#7eeea0"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+
+            <h2 className={styles.sectionTitle}>Millions of learners love us</h2>
+            <p className={styles.sectionSubtitle}>
+              Built by curious learners, for curious learners.
+            </p>
+
+            <div className={styles.statsGrid}>
+              {METRICS.map((metric) => (
+                <div key={metric.label} className={styles.statItem}>
+                  <span className={styles.statValue}>{metric.value}</span>
+                  <span className={styles.statLabel}>{metric.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Massive Rounded Footer */}
+      <footer className={styles.footerWrap}>
+        <div className={styles.footerCard}>
+          <div className={styles.footerTop}>
+            <div>
+              <div className={styles.countryWrap}>
+                <button
+                  type="button"
+                  className={styles.countryBtn}
+                  onClick={() => setCountryOpen((open) => !open)}
+                  aria-expanded={countryOpen}
+                  aria-label="Select country"
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                    <Image
+                      src={selectedCountry.flagUrl}
+                      alt=""
+                      width={24}
+                      height={16}
+                      style={{ borderRadius: 3, objectFit: "cover" }}
+                    />
+                    {selectedCountry.name}
+                  </span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                {countryOpen ? (
+                  <div className={styles.countryDropdown}>
+                    {AFRICAN_COUNTRIES.map((country) => (
+                      <button
+                        key={country.code}
+                        type="button"
+                        className={styles.countryOption}
+                        onClick={() => {
+                          setSelectedCountry(country);
+                          setCountryOpen(false);
+                        }}
+                      >
+                        <Image
+                          src={country.flagUrl}
+                          alt=""
+                          width={20}
+                          height={14}
+                          style={{ borderRadius: 2, objectFit: "cover" }}
+                        />
+                        {country.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className={styles.socials} aria-label="Social links">
+                <Link href="/signup" className={styles.socialLink} aria-label="Instagram">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                </Link>
+                <Link href="/signup" className={styles.socialLink} aria-label="LinkedIn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M6.5 8.5A1.5 1.5 0 1 1 6.5 5.5a1.5 1.5 0 0 1 0 3zM5 10h3v9H5v-9zm5 0h2.8v1.3h.1c.4-.8 1.5-1.6 3-1.6 3.1 0 3.7 2 3.7 4.7V19h-3v-4c0-1 0-2.3-1.5-2.3s-1.7 1.1-1.7 2.2V19H10v-9z" />
+                  </svg>
+                </Link>
+                <Link href="/signup" className={styles.socialLink} aria-label="TikTok">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M14 4h2.5c.3 2 1.7 3.4 3.5 3.7v2.6a6.3 6.3 0 0 1-3.5-1.1v5.6a5.3 5.3 0 1 1-4.5-5.2v2.7a2.6 2.6 0 1 0 2 2.5V4z" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.heading}>
+                <h3 className={styles.footerColTitle}>{col.heading}</h3>
+                <ul className={styles.footerList}>
+                  {col.links.map((link) => (
+                    <li key={link.label}>
+                      <button
+                        type="button"
+                        className={styles.footerLink}
+                        onClick={() => navigateOrScroll(link.action)}
+                      >
+                        {link.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className={styles.footerBrandStage}>
+            <p className={styles.footerWordmark} aria-hidden="true">
+              Yuinx
+            </p>
+            <div className={styles.footerMascot}>
+              <Image
+                src="/mascot/mascot-celebrating.jpg"
+                alt="Yuinx mascot"
+                width={200}
+                height={200}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.legalBar}>
+          <p className={styles.copyright}>© 2026 Yuinx | All rights reserved</p>
+          <div className={styles.legalLinks}>
+            {LEGAL_LINKS.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
-
-const styles: Record<string, CSSProperties> = {
-  page: {
-    position: "relative",
-    minHeight: "100vh",
-    backgroundColor: colors.bg,
-    overflow: "hidden",
-  },
-  bgGradient: {
-    position: "fixed",
-    inset: 0,
-    background: `linear-gradient(180deg, #07111F 0%, ${colors.bg} 50%, #05070C 100%)`,
-    zIndex: 0,
-  },
-  heroGlowOne: {
-    position: "absolute",
-    backgroundColor: "rgba(47,124,255,0.13)",
-    filter: "blur(40px)",
-    zIndex: 0,
-  },
-  heroGlowTwo: {
-    position: "absolute",
-    backgroundColor: "rgba(124,108,255,0.08)",
-    filter: "blur(40px)",
-    zIndex: 0,
-  },
-  content: {
-    position: "relative",
-    zIndex: 1,
-  },
-  navWrap: {
-    paddingInline: 24,
-    paddingTop: 18,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nav: {
-    width: "100%",
-    maxWidth: 1180,
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 18,
-  },
-  brand: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    background: "transparent",
-    border: "none",
-    padding: 0,
-    cursor: "pointer",
-  },
-  brandMark: { width: 50, height: 50, objectFit: "contain" },
-  navLinks: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 26,
-  },
-  navLink: {
-    paddingBlock: 8,
-    background: "transparent",
-    border: "none",
-    cursor: "pointer",
-  },
-  navLinkText: {
-    fontWeight: 500,
-    fontSize: 13,
-    transition: "color 0.15s ease",
-  },
-  navActions: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  signInButton: {
-    paddingInline: 14,
-    paddingBlock: 9,
-    background: "transparent",
-    border: "none",
-    cursor: "pointer",
-  },
-  signInText: { color: colors.textMuted, fontWeight: 500, fontSize: 13 },
-  navCta: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingInline: 16,
-    height: 40,
-    borderRadius: radii.pill,
-    backgroundColor: colors.blue,
-    border: "none",
-    cursor: "pointer",
-  },
-  navCtaText: { color: "#FFFFFF", fontWeight: 600, fontSize: 13 },
-  hero: {
-    paddingInline: 24,
-    paddingTop: 72,
-    paddingBottom: 26,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-  },
-  heroInner: {
-    width: "100%",
-    maxWidth: 1180,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 42,
-  },
-  heroInnerWide: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 54,
-    paddingTop: 24,
-  },
-  heroCopy: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    maxWidth: 650,
-    gap: 20,
-  },
-  heroCopyWide: {
-    flex: 1,
-    alignItems: "flex-start",
-    maxWidth: 600,
-  },
-  heroPill: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingInline: 11,
-    paddingBlock: 7,
-    borderRadius: radii.pill,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(255,255,255,0.04)",
-  },
-  heroPillDots: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-  },
-  pillFlag: { width: 16, height: 16, borderRadius: 999, objectFit: "cover" },
-  heroPillText: { color: colors.textMuted, fontWeight: 500, fontSize: 11 },
-  heroTitle: {
-    margin: 0,
-    color: colors.text,
-    fontWeight: 700,
-    fontSize: 46,
-    lineHeight: "52px",
-    letterSpacing: -1.8,
-    textAlign: "center",
-  },
-  heroTitleWide: {
-    fontSize: 62,
-    lineHeight: "66px",
-    letterSpacing: -2.6,
-    textAlign: "left",
-  },
-  heroHighlight: { color: colors.blueSoft },
-  heroSub: {
-    margin: 0,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 16,
-    lineHeight: "25px",
-    textAlign: "center",
-    maxWidth: 560,
-  },
-  heroActions: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    marginTop: 2,
-  },
-  heroPrimary: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingInline: 24,
-    height: 52,
-    borderRadius: radii.pill,
-    backgroundColor: colors.blue,
-    border: "none",
-    cursor: "pointer",
-    boxShadow: "0 8px 22px rgba(47,124,255,0.30)",
-  },
-  heroPrimaryText: { color: "#FFFFFF", fontWeight: 600, fontSize: 15 },
-  heroSecondary: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingInline: 18,
-    height: 52,
-    borderRadius: radii.pill,
-    border: `1px solid ${colors.borderStrong}`,
-    background: "transparent",
-    cursor: "pointer",
-  },
-  heroSecondaryText: { color: colors.textMuted, fontWeight: 500, fontSize: 13 },
-  trustRow: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 14,
-    marginTop: 4,
-  },
-  trustItem: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  trustText: { color: colors.textSubtle, fontWeight: 400, fontSize: 11 },
-  heroVisualWrap: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  subjectWrap: {
-    width: "100%",
-    maxWidth: 1040,
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 58,
-  },
-  subjectChip: {
-    paddingInline: 12,
-    paddingBlock: 7,
-    borderRadius: radii.pill,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(255,255,255,0.025)",
-  },
-  subjectText: { color: colors.textSubtle, fontWeight: 400, fontSize: 11 },
-  section: {
-    position: "relative",
-    paddingBlock: 86,
-    paddingInline: 24,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 36,
-  },
-  featureMascot: {
-    position: "absolute",
-    top: 44,
-    right: 28,
-    opacity: 0.9,
-    pointerEvents: "none",
-  },
-  heading: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 12,
-    maxWidth: 780,
-    textAlign: "center",
-  },
-  headingLeft: { alignItems: "flex-start" },
-  eyebrow: {
-    color: colors.blueSoft,
-    fontWeight: 600,
-    fontSize: 11,
-    letterSpacing: 2.4,
-  },
-  headingTitle: {
-    margin: 0,
-    color: colors.text,
-    fontWeight: 700,
-    fontSize: 40,
-    lineHeight: "47px",
-    letterSpacing: -1.4,
-    textAlign: "center",
-  },
-  headingTitleLeft: { textAlign: "left" },
-  headingSub: {
-    margin: 0,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 15,
-    lineHeight: "23px",
-    textAlign: "center",
-    maxWidth: 620,
-  },
-  headingSubLeft: { textAlign: "left" },
-  metricSection: {
-    paddingInline: 24,
-    paddingBottom: 22,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  metricRow: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 12,
-    maxWidth: 1180,
-    width: "100%",
-  },
-  metricCard: {
-    flex: "1 1 180px",
-    paddingBlock: 16,
-    paddingInline: 14,
-    borderRadius: radii.md,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(255,255,255,0.03)",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 2,
-  },
-  metricValue: {
-    color: colors.text,
-    fontWeight: 600,
-    fontSize: 22,
-    letterSpacing: -0.5,
-  },
-  metricLabel: {
-    color: colors.textSubtle,
-    fontWeight: 400,
-    fontSize: 10,
-    textAlign: "center",
-  },
-  grid: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-  },
-  featureCard: {
-    minHeight: 190,
-    padding: 22,
-    borderRadius: radii.lg,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(14,21,36,0.72)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 13,
-  },
-  featureIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  featureTitle: {
-    margin: 0,
-    color: colors.text,
-    fontWeight: 600,
-    fontSize: 18,
-    lineHeight: "23px",
-  },
-  featureDescription: {
-    margin: 0,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 13,
-    lineHeight: "20px",
-  },
-  stepCard: {
-    padding: 22,
-    borderRadius: radii.lg,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(255,255,255,0.025)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 12,
-  },
-  stepTop: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  stepNumber: {
-    color: colors.blueSoft,
-    fontWeight: 700,
-    fontSize: 30,
-    letterSpacing: -1,
-  },
-  stepTitle: {
-    margin: 0,
-    color: colors.text,
-    fontWeight: 600,
-    fontSize: 19,
-  },
-  stepDescription: {
-    margin: 0,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 13,
-    lineHeight: "20px",
-  },
-  africaSection: {
-    paddingBlock: 86,
-    paddingInline: 24,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    backgroundColor: "rgba(13,20,34,0.6)",
-    borderTop: `1px solid ${colors.border}`,
-    borderBottom: `1px solid ${colors.border}`,
-  },
-  africaInner: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 32,
-  },
-  africaGrid: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-  },
-  countryChip: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingInline: 8,
-    paddingBlock: 8,
-    borderRadius: radii.sm,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: colors.panel,
-  },
-  countryFlag: {
-    width: 28,
-    height: 20,
-    borderRadius: 5,
-    objectFit: "cover",
-  },
-  countryName: {
-    flex: 1,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 10,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-  africaNote: {
-    margin: 0,
-    color: colors.textSubtle,
-    fontWeight: 400,
-    fontSize: 11,
-    lineHeight: "17px",
-    textAlign: "center",
-    maxWidth: 520,
-  },
-  faqList: {
-    width: "100%",
-    maxWidth: 820,
-    display: "flex",
-    flexDirection: "column",
-    gap: 9,
-  },
-  faqItem: {
-    paddingInline: 18,
-    paddingBlock: 16,
-    borderRadius: radii.md,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(255,255,255,0.025)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 10,
-    cursor: "pointer",
-    textAlign: "left",
-  },
-  faqItemOpen: {
-    border: "1px solid rgba(47,124,255,0.3)",
-    backgroundColor: "rgba(47,124,255,0.06)",
-  },
-  faqQuestionRow: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-  },
-  faqQuestion: {
-    flex: 1,
-    color: colors.text,
-    fontWeight: 500,
-    fontSize: 15,
-    lineHeight: "21px",
-  },
-  faqAnswer: {
-    margin: 0,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 13,
-    lineHeight: "21px",
-    maxWidth: 700,
-  },
-  finalSection: {
-    paddingInline: 24,
-    paddingBlock: 90,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  finalCard: {
-    position: "relative",
-    width: "100%",
-    maxWidth: 1100,
-    borderRadius: 32,
-    border: "1px solid rgba(47,124,255,0.28)",
-    backgroundColor: colors.panel,
-    paddingInline: 28,
-    paddingBlock: 54,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    overflow: "hidden",
-    gap: 14,
-  },
-  finalGlow: {
-    position: "absolute",
-    top: -180,
-    width: 520,
-    height: 380,
-    borderRadius: 260,
-    backgroundColor: "rgba(47,124,255,0.18)",
-    filter: "blur(30px)",
-  },
-  finalMascot: {
-    position: "absolute",
-    right: 18,
-    bottom: -14,
-    opacity: 0.92,
-    pointerEvents: "none",
-  },
-  finalEyebrow: {
-    color: colors.blueSoft,
-    fontWeight: 600,
-    fontSize: 10,
-    letterSpacing: 2.2,
-  },
-  finalTitle: {
-    margin: 0,
-    color: colors.text,
-    fontWeight: 700,
-    fontSize: 38,
-    lineHeight: "44px",
-    letterSpacing: -1.2,
-    textAlign: "center",
-  },
-  finalSub: {
-    margin: 0,
-    color: colors.textMuted,
-    fontWeight: 400,
-    fontSize: 15,
-    lineHeight: "23px",
-    textAlign: "center",
-    maxWidth: 560,
-  },
-  finalActions: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 10,
-    marginTop: 10,
-  },
-  primaryButton: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingInline: 24,
-    height: 52,
-    borderRadius: radii.pill,
-    backgroundColor: colors.blue,
-    border: "none",
-    cursor: "pointer",
-  },
-  primaryButtonText: { color: "#FFFFFF", fontWeight: 600, fontSize: 15 },
-  secondaryButton: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingInline: 20,
-    height: 52,
-    borderRadius: radii.pill,
-    border: `1px solid ${colors.borderStrong}`,
-    background: "transparent",
-    cursor: "pointer",
-  },
-  secondaryButtonText: { color: colors.textMuted, fontWeight: 500, fontSize: 14 },
-  footer: {
-    borderTop: `1px solid ${colors.border}`,
-    backgroundColor: "rgba(5,8,14,0.8)",
-    paddingInline: 24,
-    paddingTop: 54,
-  },
-  footerInner: {
-    width: "100%",
-    maxWidth: 1180,
-    margin: "0 auto",
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    gap: 36,
-  },
-  footerBrand: { maxWidth: 350, display: "flex", flexDirection: "column", gap: 12 },
-  footerBrandRow: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  footerBrandText: { color: colors.text, fontWeight: 600, fontSize: 18 },
-  footerTagline: {
-    margin: 0,
-    color: colors.textSubtle,
-    fontWeight: 400,
-    fontSize: 12,
-    lineHeight: "19px",
-  },
-  footerAfrica: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  footerNote: { color: colors.textSubtle, fontWeight: 400, fontSize: 10 },
-  footerColumns: {
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 54,
-  },
-  footerColumn: { display: "flex", flexDirection: "column", gap: 9 },
-  footerColumnTitle: {
-    color: colors.textMuted,
-    fontWeight: 600,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-    marginBottom: 2,
-  },
-  footerLinkButton: {
-    background: "transparent",
-    border: "none",
-    padding: 0,
-    cursor: "pointer",
-    textAlign: "left",
-  },
-  footerLink: { color: colors.textSubtle, fontWeight: 400, fontSize: 12 },
-  footerBottom: {
-    width: "100%",
-    maxWidth: 1180,
-    margin: "0 auto",
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    gap: 10,
-    paddingBlock: 22,
-    marginTop: 34,
-    borderTop: "1px solid rgba(255,255,255,0.06)",
-  },
-  footerCopyright: { color: colors.textSubtle, fontWeight: 400, fontSize: 10 },
-  heroCard: {
-    position: "relative",
-    padding: 22,
-    borderRadius: radii.xl,
-    border: `1px solid ${colors.borderStrong}`,
-    background:
-      "linear-gradient(160deg, rgba(24,52,84,0.95) 0%, rgba(14,21,36,0.98) 100%)",
-    boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 14,
-    overflow: "hidden",
-  },
-  heroCardHeader: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  heroCardEyebrow: {
-    display: "block",
-    color: colors.blueSoft,
-    fontWeight: 600,
-    fontSize: 10,
-    letterSpacing: 1.6,
-    marginBottom: 4,
-  },
-  heroCardTitle: {
-    display: "block",
-    color: colors.text,
-    fontWeight: 600,
-    fontSize: 17,
-  },
-  streakPill: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingInline: 9,
-    paddingBlock: 5,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(255,184,77,0.14)",
-  },
-  streakText: { color: colors.amber, fontWeight: 600, fontSize: 10 },
-  progressTrack: {
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    overflow: "hidden",
-  },
-  progressFill: {
-    width: "72%",
-    height: "100%",
-    borderRadius: 999,
-    background: `linear-gradient(90deg, ${colors.blue}, ${colors.violet})`,
-  },
-  progressLabel: { color: colors.textSubtle, fontWeight: 400, fontSize: 10 },
-  heroRows: { display: "flex", flexDirection: "column", gap: 8, marginTop: 4 },
-  heroRow: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 10,
-    borderRadius: radii.sm,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    border: `1px solid ${colors.border}`,
-  },
-  heroRowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(47,124,255,0.14)",
-  },
-  heroRowLabel: {
-    flex: 1,
-    color: colors.text,
-    fontWeight: 500,
-    fontSize: 13,
-  },
-  heroRowXp: { color: colors.green, fontWeight: 600, fontSize: 11 },
-  heroMascot: {
-    position: "absolute",
-    right: -6,
-    bottom: -18,
-    opacity: 0.95,
-    pointerEvents: "none",
-  },
-};

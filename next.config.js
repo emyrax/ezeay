@@ -1,5 +1,4 @@
 /** @type {import('next').NextConfig} */
-const path = require("path");
 const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
 
 module.exports = function createNextConfig(phase) {
@@ -7,8 +6,24 @@ module.exports = function createNextConfig(phase) {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
     outputFileTracingRoot: __dirname,
     transpilePackages: ["react-native-web"],
-    eslint: {
-      ignoreDuringBuilds: true,
+    images: {
+      remotePatterns: [
+        {
+          protocol: "https",
+          hostname: "flagcdn.com",
+          pathname: "/**",
+        },
+        {
+          protocol: "https",
+          hostname: "res.cloudinary.com",
+          pathname: "/**",
+        },
+        {
+          protocol: "https",
+          hostname: "img.clerk.com",
+          pathname: "/**",
+        },
+      ],
     },
     webpack: (config) => {
       config.resolve.alias = {
