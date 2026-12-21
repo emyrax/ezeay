@@ -1,4 +1,10 @@
-import type { Availability, CollarType } from "./user";
+import type {
+  Availability,
+  Certification,
+  CollarType,
+  Education,
+  WorkExperience,
+} from "./user";
 
 export type OnboardingStepId =
   | "welcome"
@@ -46,6 +52,10 @@ export interface OnboardingAnswers {
   location?: string;
   website?: string;
   linkedInUrl?: string;
+  professionalInfoEnabled?: boolean;
+  education?: Education[];
+  workExperience?: WorkExperience[];
+  certifications?: Certification[];
 }
 
 export type OnboardingErrorKey =

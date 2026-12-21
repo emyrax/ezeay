@@ -83,5 +83,24 @@ export interface UserProfile {
   majorCourse?: string | null;
   educationLevel?: string | null;
   level?: string | null;
+  professionalInfoEnabled?: boolean;
+  skills?: string[];
+  tradeSkills?: string[];
+  languages?: string[];
+  availability?: Availability;
+  collarType?: CollarType;
+  industry?: string | null;
+  jobTitle?: string | null;
+  company?: string | null;
+  department?: string | null;
+  yearsOfTradeExperience?: number | null;
+  headline?: string | null;
+  bio?: string | null;
+  location?: string | null;
+  website?: string | null;
+  linkedInUrl?: string | null;
+  education?: Education[];
+  workExperience?: WorkExperience[];
+  certifications?: Certification[];
   onBoarded?: boolean;
 }
