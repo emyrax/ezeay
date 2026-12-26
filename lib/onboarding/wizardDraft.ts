@@ -89,8 +89,9 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function arrayOrUndefined(value: unknown): unknown[] | undefined {
-  return Array.isArray(value) ? value : undefined;
+function arrayOrUndefined(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((item): item is string => typeof item === "string");
 }
 
 function stringOrUndefined(value: unknown): string | undefined {
