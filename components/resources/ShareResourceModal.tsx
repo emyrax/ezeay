@@ -244,9 +244,9 @@ export default function ShareResourceModal({
       if (!token) throw new Error("Your session expired. Sign in again.");
 
       let finalStorageUrl = trimmedUrl;
-      let fileName = primaryFile?.name ?? (canonicalType === "text" ? "note.txt" : "resource-link");
+      const fileName = primaryFile?.name ?? (canonicalType === "text" ? "note.txt" : "resource-link");
       let fileSizeBytes = primaryFile?.size ?? 0;
-      let mimeType =
+      const mimeType =
         primaryFile?.type ||
         (canonicalType === "text"
           ? "text/plain"

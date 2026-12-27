@@ -1,22 +1,24 @@
-// https://docs.expo.dev/guides/using-eslint/
-const { defineConfig } = require('eslint/config');
-const expoConfig = require('eslint-config-expo/flat');
+const { FlatCompat } = require("@eslint/eslintrc");
 
-module.exports = defineConfig([
-  expoConfig,
+const compat = new FlatCompat({
+  baseDirectory: __dirname,
+});
+
+const eslintConfig = [
   {
-    ignores: ['dist/*', 'apps/**', 'packages/**', '.turbo/**'],
+    ignores: [
+      ".next/**",
+      ".next-dev/**",
+      "dist/**",
+      "apps/**",
+      "packages/**",
+      ".turbo/**",
+      "server/**",
+      "db/**",
+      "scripts/**",
+    ],
   },
-  {
-    // eslint-plugin-react-hooks v7 adds React Compiler lint rules. Several
-    // of them conflict with canonical React Native patterns (reading an
-    // Animated.Value ref during render, PanResponder configs, data fetching
-    // that syncs state on mount). Relax those; keep the structural rules.
-    rules: {
-      'react-hooks/refs': 'off',
-      'react-hooks/purity': 'warn',
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/preserve-manual-memoization': 'off',
-    },
-  },
-]);
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
+];
+
+module.exports = eslintConfig;
