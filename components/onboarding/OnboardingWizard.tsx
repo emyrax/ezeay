@@ -42,9 +42,9 @@ const DRAFT_KEY = "@yuinx_onboarding_draft_v1";
 const PENDING_KEY = "@yuinx_pending_onboarding_v1";
 
 const AVATAR_LOOKS = [
-  { id: "emerald", bg: "#27d436", src: "/mascot/mascot-waving.jpg", label: "Emerald" },
-  { id: "sky", bg: "#60a5fa", src: "/mascot/mascot-celebrating.jpg", label: "Sky" },
-  { id: "amber", bg: "#f59e0b", src: "/brand/yuinx-mark.jpg", label: "Amber" },
+  { id: "mandarin", bg: "#FD580A", src: "/mascot/mascot-waving.jpg", label: "Mandarin Orange" },
+  { id: "forest", bg: "#0B6C41", src: "/mascot/mascot-celebrating.jpg", label: "Forest Green" },
+  { id: "crest", bg: "#EBFF54", src: "/brand/yuinx-mark.jpg", label: "Crest Yellow" },
 ] as const;
 
 const FIRST_ACTIONS = [
@@ -123,25 +123,25 @@ const AVAILABILITY_OPTIONS: {
     id: "open_to_learn",
     title: "Open to learn & collaborate",
     description: "Join study groups, challenges, and peer projects.",
-    color: "#27d436",
+    color: "#EBFF54",
   },
   {
     id: "open_to_work",
     title: "Open to work & internships",
     description: "Discover roles, gigs, and career opportunities.",
-    color: "#60a5fa",
+    color: "#FD580A",
   },
   {
     id: "open_to_mentor",
     title: "Open to mentor others",
     description: "Share notes and guide learners in your strengths.",
-    color: "#f59e0b",
+    color: "#0B6C41",
   },
   {
     id: "not_looking",
     title: "Just focusing on my studies",
     description: "Keep things quiet and focus on exams and courses.",
-    color: "#a78bfa",
+    color: "#93b0a0",
   },
 ];
 

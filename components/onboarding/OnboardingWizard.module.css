@@ -1,6 +1,6 @@
 .page {
   min-height: 100dvh;
-  background: #070a13;
+  background: #07120d;
   color: #ffffff;
   font-family: var(--font-app);
   display: flex;
@@ -104,7 +104,7 @@
 
 .introAccent {
   display: block;
-  color: #27d436;
+  color: #ebff54;
 }
 
 .introWhite {
@@ -170,8 +170,8 @@
   max-width: 480px;
   padding: 18px 22px;
   border-radius: 16px;
-  border: 1.5px solid #27d436;
-  background: #0d111b;
+  border: 1.5px solid #fd580a;
+  background: #0b1b14;
   color: #ffffff;
   font-size: 18px;
   font-weight: 600;
@@ -181,18 +181,18 @@
 }
 
 .nameInput::placeholder {
-  color: #64748b;
+  color: #6f8a7b;
 }
 
 .nameInput:focus {
-  border-color: #4ade80;
-  box-shadow: 0 0 0 3px rgba(39, 212, 54, 0.18);
+  border-color: #ebff54;
+  box-shadow: 0 0 0 3px rgba(253, 88, 10, 0.22);
 }
 
 .loginHint {
   font-size: 13px;
   font-weight: 600;
-  color: #27d436;
+  color: #ebff54;
   text-decoration: none;
 }
 
@@ -370,13 +370,13 @@
 }
 
 .actionCard:hover {
-  border-color: rgba(39, 212, 54, 0.45);
-  background: #1c2333;
+  border-color: rgba(253, 88, 10, 0.55);
+  background: #11261c;
 }
 
 .actionCardSelected {
-  border-color: #27d436;
-  background: #192623;
+  border-color: #fd580a;
+  background: #1f1b13;
 }
 
 .actionTitle {
@@ -601,13 +601,13 @@
 
 .chip:hover {
   transform: translateY(-1px);
-  border-color: rgba(39, 212, 54, 0.5);
+  border-color: rgba(235, 255, 84, 0.55);
 }
 
 .chipSelected {
-  border-color: #27d436;
-  background: rgba(39, 212, 54, 0.16);
-  color: #7eeea0;
+  border-color: #ebff54;
+  background: rgba(11, 108, 65, 0.42);
+  color: #ebff54;
 }
 
 .customRow {
@@ -660,8 +660,8 @@
 
 .fieldInput:focus,
 .fieldTextarea:focus {
-  border-color: #27d436;
-  box-shadow: 0 0 0 3px rgba(39, 212, 54, 0.16);
+  border-color: #fd580a;
+  box-shadow: 0 0 0 3px rgba(253, 88, 10, 0.2);
 }
 
 .fieldTextarea {
@@ -682,8 +682,8 @@
 }
 
 .addBtn:hover {
-  border-color: #27d436;
-  color: #27d436;
+  border-color: #ebff54;
+  color: #ebff54;
 }
 
 @media (max-width: 520px) {

@@ -1,28 +1,28 @@
 :root,
 html[data-theme="dark"] {
-  --bg: #152a4d;
-  --surface: #1b3560;
-  --surface-alt: #213e6e;
+  --bg: #071610;
+  --surface: #0c2219;
+  --surface-alt: #123023;
   --text: #ffffff;
-  --text-secondary: #b5cee2;
-  --text-muted: #a2aab3;
-  --primary: #2d8dfc;
-  --border: #2d4e7f;
-  --border-light: #213a60;
+  --text-secondary: #cce0d5;
+  --text-muted: #93b0a0;
+  --primary: #fd580a;
+  --border: #214d39;
+  --border-light: #163829;
   --font-app: var(--font-space-grotesk), "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-playfair-display), "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
 html[data-theme="light"] {
-  --bg: #f5f7fb;
+  --bg: #faf9f5;
   --surface: #ffffff;
-  --surface-alt: #eef2f9;
-  --text: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --primary: #2563eb;
-  --border: #e3e8f1;
-  --border-light: #edf1f7;
+  --surface-alt: #f1f5ef;
+  --text: #0b1912;
+  --text-secondary: #3f574b;
+  --text-muted: #647a6e;
+  --primary: #0b6c41;
+  --border: #e0e6dc;
+  --border-light: #ecf0e9;
 }
 
 * {

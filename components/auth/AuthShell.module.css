@@ -5,9 +5,9 @@
   max-width: 100%;
   overflow-x: clip;
   background:
-    radial-gradient(circle at 15% 18%, rgba(37, 99, 235, 0.24) 0%, transparent 42%),
-    radial-gradient(circle at 45% 85%, rgba(56, 189, 248, 0.14) 0%, transparent 46%),
-    #070b16;
+    radial-gradient(circle at 15% 18%, rgba(253, 88, 10, 0.2) 0%, transparent 42%),
+    radial-gradient(circle at 45% 85%, rgba(11, 108, 65, 0.24) 0%, transparent 46%),
+    #07120d;
   color: #f8fafc;
   font-family: var(--font-app);
   display: grid;
@@ -27,10 +27,10 @@
   justify-content: space-between;
   overflow: hidden;
   background:
-    radial-gradient(circle at 72% 22%, rgba(56, 189, 248, 0.16) 0%, transparent 52%),
-    radial-gradient(circle at 18% 88%, rgba(37, 99, 235, 0.18) 0%, transparent 50%),
-    linear-gradient(160deg, rgba(14, 25, 48, 0.92) 0%, rgba(7, 13, 27, 0.96) 100%);
-  border: 1px solid rgba(125, 211, 252, 0.12);
+    radial-gradient(circle at 72% 22%, rgba(235, 255, 84, 0.14) 0%, transparent 52%),
+    radial-gradient(circle at 18% 88%, rgba(253, 88, 10, 0.16) 0%, transparent 50%),
+    linear-gradient(160deg, rgba(11, 108, 65, 0.34) 0%, rgba(7, 18, 13, 0.96) 100%);
+  border: 1px solid rgba(235, 255, 84, 0.14);
 }
 
 .brandLink {
@@ -99,12 +99,34 @@
   height: 160px;
   border-radius: 36px;
   overflow: hidden;
-  background: #0f1d33;
-  border: 1px solid rgba(125, 211, 252, 0.34);
+  background: #0b1b14;
+  border: 1px solid rgba(235, 255, 84, 0.36);
   box-shadow:
-    0 24px 50px rgba(2, 10, 30, 0.55),
-    0 0 0 8px rgba(56, 189, 248, 0.06);
+    0 24px 50px rgba(2, 16, 10, 0.55),
+    0 0 0 8px rgba(253, 88, 10, 0.08);
+  transform: perspective(680px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 140ms ease-out;
   animation: authFloat3d 4.2s ease-in-out infinite;
+}
+
+.authBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.authBadgePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(11, 108, 65, 0.32);
+  border: 1px solid rgba(235, 255, 84, 0.25);
+  color: #ebff54;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .mascotImg {
@@ -150,14 +172,14 @@
 }
 
 .dotBtn:focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline: 2px solid #ebff54;
   outline-offset: 3px;
 }
 
 .dotBtnActive {
   width: 28px;
-  background: #38bdf8;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+  background: #ebff54;
+  box-shadow: 0 0 12px rgba(235, 255, 84, 0.5);
 }
 
 .rightPanel {
@@ -165,9 +187,9 @@
   min-height: 0;
   border-radius: 28px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
-    #0f1626;
-  border: 1px solid rgba(125, 211, 252, 0.12);
+    radial-gradient(circle at 50% 0%, rgba(253, 88, 10, 0.08) 0%, transparent 55%),
+    #0b1812;
+  border: 1px solid rgba(235, 255, 84, 0.14);
   padding: clamp(24px, 3vw, 40px) clamp(20px, 2.6vw, 32px);
   display: flex;
   flex-direction: column;
