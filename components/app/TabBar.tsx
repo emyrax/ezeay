@@ -278,12 +278,12 @@ export default function TabBar() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/yuinx-logo.webp"
+              src="/brand/yuinx-mark.jpg"
               alt="Yuinx AI Coach"
               width={28}
               height={28}
               style={{
-                objectFit: "contain",
+                objectFit: "cover",
                 borderRadius: 7,
                 display: "block",
               }}

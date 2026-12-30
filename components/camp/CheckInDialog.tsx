@@ -150,13 +150,13 @@ export default function CheckInDialog({
         <img
           src={
             justCheckedIn || alreadyCheckedIn
-              ? "/mascot/mascot-celebrating.webp"
-              : "/mascot/mascot-posing.webp"
+              ? "/mascot/mascot-celebrating.jpg"
+              : "/mascot/mascot-waving.jpg"
           }
           alt=""
           width={68}
           height={68}
-          style={{ objectFit: "contain", marginBottom: 2 }}
+          style={{ objectFit: "cover", borderRadius: 16, marginBottom: 2 }}
         />
         <div
           id="checkin-dialog-title"

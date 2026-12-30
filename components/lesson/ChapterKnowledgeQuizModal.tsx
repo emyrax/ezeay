@@ -105,11 +105,12 @@ export function ChapterKnowledgeQuizModal({
     setPhase("grading");
     setErrorMessage(null);
     try {
-      const token = await getToken();
-      if (!token) throw new Error("Please sign in again to grade your quiz.");
       const payloadAnswers: MixedQuizAnswer[] = questions.map(
         (q) => answers[q.id] ?? { questionId: q.id },
       );
+
+      const token = await getToken();
+      if (!token) throw new Error("Please sign in again to grade your quiz.");
       const result = await webApi.lessons.gradeKnowledgeQuiz(
         courseId,
         chapterIndex,

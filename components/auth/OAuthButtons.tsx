@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  useSignIn as useLegacySignIn,
-  useSignUp as useLegacySignUp,
-} from "@clerk/nextjs/legacy";
+import { useSignIn, useSignUp } from "@clerk/nextjs";
 import { authErrorMessage } from "../../lib/auth/errors";
 import { safeRedirectPath } from "../../lib/auth/redirect";
 import styles from "./AuthForm.module.css";
@@ -51,38 +48,62 @@ export default function OAuthButtons({
   onError,
   disabled,
 }: OAuthButtonsProps) {
-  const { signIn, isLoaded: signInLoaded } = useLegacySignIn();
-  const { signUp, isLoaded: signUpLoaded } = useLegacySignUp();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
   const [pending, setPending] = useState<OAuthProviderStrategy | null>(null);
-  const destination = safeRedirectPath(redirectTo, mode === "signup" ? "/onboarding" : "/app");
+  const destination = safeRedirectPath(
+    redirectTo,
+    mode === "signup" ? "/onboarding" : "/app",
+  );
 
   const startOAuth = async (strategy: OAuthProviderStrategy) => {
     if (pending || disabled) return;
     onError(null);
 
-    if (mode === "signin" && (!signInLoaded || !signIn)) {
+    if (process.env.NEXT_PUBLIC_CLERK_DISABLED === "1") {
+      onError(
+        "Authentication is not configured on this deployment. Add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in Vercel, then redeploy.",
+      );
+      return;
+    }
+
+    if (mode === "signin" && !signIn) {
       onError("Sign-in is still loading. Please try again in a moment.");
       return;
     }
-    if (mode === "signup" && (!signUpLoaded || !signUp)) {
+    if (mode === "signup" && !signUp) {
       onError("Sign-up is still loading. Please try again in a moment.");
       return;
     }
 
+    const intent = mode === "signup" ? "signUp" : "signIn";
+    const callbackUrl = `/sso-callback?intent=${intent}&redirect=${encodeURIComponent(destination)}`;
+
     setPending(strategy);
     try {
-      if (mode === "signin") {
-        await signIn?.authenticateWithRedirect({
-          strategy,
-          redirectUrl: "/sso-callback",
-          redirectUrlComplete: destination,
-        });
-      } else {
-        await signUp?.authenticateWithRedirect({
-          strategy,
-          redirectUrl: "/sso-callback",
-          redirectUrlComplete: destination,
-        });
+      const result =
+        mode === "signin"
+          ? await signIn!.sso({
+              strategy,
+              redirectUrl: destination,
+              redirectCallbackUrl: callbackUrl,
+            })
+          : await signUp!.sso({
+              strategy,
+              redirectUrl: destination,
+              redirectCallbackUrl: callbackUrl,
+            });
+
+      if (result.error) {
+        setPending(null);
+        onError(
+          authErrorMessage(
+            result.error,
+            mode === "signin"
+              ? "Could not start sign-in. Please try again."
+              : "Could not start sign-up. Please try again.",
+          ),
+        );
       }
     } catch (error) {
       setPending(null);

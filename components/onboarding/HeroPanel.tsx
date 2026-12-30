@@ -81,12 +81,19 @@ export default function HeroPanel({
               marginBottom: 16,
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/yuinx-wordmark-dark.webp"
-              alt="Yuinx"
-              style={{ height: 22, width: "auto", display: "block" }}
-            />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/yuinx-mark.jpg"
+                alt=""
+                width={22}
+                height={22}
+                style={{ width: 22, height: 22, borderRadius: 6, objectFit: "cover", display: "block" }}
+              />
+              <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: -0.3, color: ONBOARDING_COLORS.text }}>
+                Yuinx
+              </span>
+            </span>
             <span
               style={{
                 fontSize: 9,

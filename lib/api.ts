@@ -140,10 +140,15 @@ async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise
         continue;
       }
       if (timer) clearTimeout(timer);
-      const msg =
-        err instanceof Error && err.message && err.message !== "Failed to fetch"
+      const isLocalApiOnRemoteOrigin =
+        typeof window !== "undefined" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(API_BASE) &&
+        !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+      const msg = isLocalApiOnRemoteOrigin
+        ? "NEXT_PUBLIC_API_URL is not configured for this deployment (still pointing to localhost). Set it in Vercel and redeploy."
+        : err instanceof Error && err.message && err.message !== "Failed to fetch"
           ? err.message
-          : "Unable to reach the API server. Please check that the server is running.";
+          : "Unable to reach the API server. Verify NEXT_PUBLIC_API_URL is reachable and CORS allows this domain.";
       throw new ApiError(msg, 0, "network_error");
     }
   }

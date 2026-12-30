@@ -1,10 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "cd .. && npm ci && npm ci --prefix server --legacy-peer-deps",
+  "installCommand": "cd .. && npm install --legacy-peer-deps && npm install --prefix server --legacy-peer-deps",
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "includeFiles": "../{db,drizzle,lib,packages,types}/**"
+      "includeFiles": "../{db,drizzle,lib,types}/**"
     }
   },
   "rewrites": [

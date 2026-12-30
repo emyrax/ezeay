@@ -277,7 +277,7 @@ export default function LandingPage() {
             }`}
             onClick={() => {
               setMenuOpen(false);
-              router.push("/onboarding?utm_content=homepage-header&redirect=%2Fapp");
+              router.push("/signup?utm_content=homepage-header&redirect=%2Fapp");
             }}
           >
             Get started
@@ -517,7 +517,7 @@ export default function LandingPage() {
                 type="button"
                 className={styles.heroCta}
                 onClick={() =>
-                  router.push("/onboarding?utm_content=homepage-hero&redirect=%2Fapp")
+                  router.push("/signup?utm_content=homepage-hero&redirect=%2Fapp")
                 }
               >
                 Start learning

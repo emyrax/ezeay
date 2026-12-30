@@ -17,14 +17,18 @@ export type MascotAction =
 
 export type MascotMotion = "auto" | "static" | "defer";
 
-const MASCOT_BASE = "/mascot/gamification";
+function resolveMascotAsset(action: MascotAction): string {
+  return action === "celebrating" || action === "jumping" || action === "emitting_energy"
+    ? "/mascot/mascot-celebrating.jpg"
+    : "/mascot/mascot-waving.jpg";
+}
 
 export function mascotPoster(action: MascotAction): string {
-  return `${MASCOT_BASE}/mascot_${action}-poster.webp`;
+  return resolveMascotAsset(action);
 }
 
 export function mascotAnimation(action: MascotAction): string {
-  return `${MASCOT_BASE}/mascot_${action}-web.webp`;
+  return resolveMascotAsset(action);
 }
 
 interface MascotProps {
@@ -132,7 +136,8 @@ export default function Mascot({
         style={{
           width: "100%",
           height: "100%",
-          objectFit: "contain",
+          objectFit: "cover",
+          borderRadius: "24%",
           display: "block",
         }}
       />

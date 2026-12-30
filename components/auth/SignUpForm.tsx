@@ -18,7 +18,10 @@ import {
 type SignUpResource = NonNullable<ReturnType<typeof useSignUp>["signUp"]>;
 type Step = "credentials" | "complete" | "verify";
 
-const LOADING_MESSAGE = "Sign-up is still loading. Please try again in a moment.";
+const LOADING_MESSAGE =
+  process.env.NEXT_PUBLIC_CLERK_DISABLED === "1"
+    ? "Authentication is not configured on this deployment. Add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in Vercel, then redeploy."
+    : "Sign-up is still loading. Please try again in a moment.";
 
 interface SignUpFormProps {
   redirectTo?: string;

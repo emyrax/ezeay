@@ -117,7 +117,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       try {
         await webApi.updateProfile(profile.uid, updates, token);
         setProfile((current) =>
-          current ? { ...current, ...updates } as ApiUserProfile : current,
+          current ? ({ ...current, ...updates } as ApiUserProfile) : current,
         );
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : "Failed to save profile.";
