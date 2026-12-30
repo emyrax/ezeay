@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import NavIcon, { type NavIconName } from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useThemeColors } from "../../hooks/useTheme";
 import { useUserStore } from "../../store/userStore";
 import { useCheckInStore } from "../../store/checkInStore";
@@ -441,26 +442,22 @@ function MissionRewardOverlay() {
           boxShadow: "0 24px 60px rgba(2,10,26,0.5)",
         }}
       >
-        <div
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={MASCOT_IMAGES.holdingTrophyOverhead}
+          alt="Yuinx mascot celebrating your mission reward"
+          width={108}
+          height={108}
           style={{
-            width: 64,
-            height: 64,
-            margin: "0 auto 14px",
+            width: 108,
+            height: 108,
+            objectFit: "contain",
             borderRadius: 22,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: `linear-gradient(140deg,${theme.tabActive},${theme.accent})`,
-            color: "#FFFFFF",
+            background: "#FFFFFF",
+            margin: "0 auto 14px",
+            display: "block",
           }}
-        >
-          <NavIcon
-            name={MISSION_ICONS[pendingReward.icon] ?? "sparkles"}
-            size={28}
-            color="#FFFFFF"
-            strokeWidth={2}
-          />
-        </div>
+        />
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, textTransform: "uppercase", color: theme.textMuted }}>
           Mission complete
         </div>

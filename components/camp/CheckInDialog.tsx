@@ -150,8 +150,8 @@ export default function CheckInDialog({
         <img
           src={
             justCheckedIn || alreadyCheckedIn
-              ? "/mascot/mascot-celebrating.jpg"
-              : "/mascot/mascot-waving.jpg"
+              ? "/mascot/mascot_celebrating_confetti.png"
+              : "/mascot/mascot_friendly_salute.png"
           }
           alt=""
           width={68}

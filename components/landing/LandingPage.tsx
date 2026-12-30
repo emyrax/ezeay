@@ -355,11 +355,11 @@ export default function LandingPage() {
 
                 <div className={styles.menuQrMascot}>
                   <Image
-                    src="/mascot/mascot-waving.jpg"
+                    src="/mascot/mascot_relaxing_armchair_phone.png"
                     alt="Yuinx mascot"
                     width={72}
                     height={72}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    style={{ width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" }}
                   />
                 </div>
               </div>
@@ -510,12 +510,12 @@ export default function LandingPage() {
 
             <div className={styles.heroMascot}>
               <Image
-                src="/mascot/mascot-waving.jpg"
+                src="/mascot/mascot_friendly_salute.png"
                 alt="Yuinx mascot"
                 width={440}
                 height={440}
                 priority
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                style={{ width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" }}
               />
             </div>
           </div>
@@ -569,11 +569,11 @@ export default function LandingPage() {
               <div className={styles.featureMockup}>
                 <div className={styles.mockupMascot}>
                   <Image
-                    src="/mascot/mascot-waving.jpg"
+                    src="/mascot/mascot_tablet_high_five.png"
                     alt="Yuinx AI tutor"
                     width={68}
                     height={68}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    style={{ width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" }}
                   />
                 </div>
                 <div className={styles.mockupLine} />
@@ -584,6 +584,15 @@ export default function LandingPage() {
             <article className={`${styles.featureCard} ${styles.cardMint}`}>
               <h3 className={styles.featureCardTitle}>Study plans</h3>
               <div className={styles.featureMockup}>
+                <div className={styles.mockupMascot}>
+                  <Image
+                    src="/mascot/mascot_traveling_map_suitcase.png"
+                    alt="Yuinx study plans"
+                    width={68}
+                    height={68}
+                    style={{ width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" }}
+                  />
+                </div>
                 <div className={styles.mockupChecklist}>
                   <div className={styles.mockupCheckItem}>
                     <span style={{ color: "#15803d" }}>✓</span> Quadratic equations
@@ -601,6 +610,15 @@ export default function LandingPage() {
             <article className={`${styles.featureCard} ${styles.cardSky}`}>
               <h3 className={styles.featureCardTitle}>Mock Exams</h3>
               <div className={`${styles.featureMockup} ${styles.featureMockupTilt}`}>
+                <div className={styles.mockupMascot}>
+                  <Image
+                    src="/mascot/mascot_holding_trophy_overhead.png"
+                    alt="Yuinx mock exams"
+                    width={68}
+                    height={68}
+                    style={{ width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" }}
+                  />
+                </div>
                 <span className={styles.mockupBadge}>2026</span>
                 <div className={styles.mockupLine} />
                 <div className={styles.mockupLineShort} />
@@ -833,11 +851,11 @@ export default function LandingPage() {
             </p>
             <div className={styles.footerMascot}>
               <Image
-                src="/mascot/mascot-celebrating.jpg"
+                src="/mascot/mascot_celebrating_confetti.png"
                 alt="Yuinx mascot"
                 width={200}
                 height={200}
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                style={{ width: "100%", height: "100%", objectFit: "contain", background: "#FFFFFF" }}
               />
             </div>
           </div>

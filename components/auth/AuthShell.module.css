@@ -99,7 +99,7 @@
   height: 160px;
   border-radius: 36px;
   overflow: hidden;
-  background: #0f1d33;
+  background: #ffffff;
   border: 1px solid rgba(125, 211, 252, 0.34);
   box-shadow:
     0 24px 50px rgba(2, 10, 30, 0.55),
@@ -108,7 +108,8 @@
 }
 
 .mascotImg {
-  object-fit: cover;
+  object-fit: contain;
+  padding: 6px;
 }
 
 .slideTitle {

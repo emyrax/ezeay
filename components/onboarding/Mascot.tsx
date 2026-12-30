@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { useInViewport } from "../../hooks/useInViewport";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { pickMascotSrc } from "../../lib/mascot/pickMascotSrc";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 
 export type MascotAction =
   | "waving"
@@ -17,10 +18,18 @@ export type MascotAction =
 
 export type MascotMotion = "auto" | "static" | "defer";
 
+const MASCOT_ASSETS: Record<MascotAction, string> = {
+  waving: MASCOT_IMAGES.friendlySalute,
+  posing: MASCOT_IMAGES.socialPostThumbsUp,
+  jumping: MASCOT_IMAGES.celebratingConfetti,
+  emitting_energy: MASCOT_IMAGES.determinedFlexingFists,
+  celebrating: MASCOT_IMAGES.holdingTrophyOverhead,
+  loading: MASCOT_IMAGES.sleepingZzz,
+  disappointed: MASCOT_IMAGES.sadHuggingKnees,
+};
+
 function resolveMascotAsset(action: MascotAction): string {
-  return action === "celebrating" || action === "jumping" || action === "emitting_energy"
-    ? "/mascot/mascot-celebrating.jpg"
-    : "/mascot/mascot-waving.jpg";
+  return MASCOT_ASSETS[action];
 }
 
 export function mascotPoster(action: MascotAction): string {
@@ -136,7 +145,9 @@ export default function Mascot({
         style={{
           width: "100%",
           height: "100%",
-          objectFit: "cover",
+          objectFit: "contain",
+          background: "#FFFFFF",
+          padding: 4,
           borderRadius: "24%",
           display: "block",
         }}

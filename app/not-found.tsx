@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MASCOT_IMAGES } from "../lib/mascot/catalog";
 
 export default function NotFound() {
   return (
@@ -24,6 +25,22 @@ export default function NotFound() {
           textAlign: "center",
         }}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={MASCOT_IMAGES.lookingThroughBinoculars}
+          alt="Yuinx mascot searching for the page"
+          width={132}
+          height={132}
+          style={{
+            width: 132,
+            height: 132,
+            objectFit: "contain",
+            borderRadius: 24,
+            background: "#FFFFFF",
+            margin: "0 auto 16px",
+            display: "block",
+          }}
+        />
         <p
           style={{
             margin: 0,

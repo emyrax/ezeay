@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import FolderCard from "./FolderCard";
 import { CampHeaderIcon3D } from "./CampIcons3D";
 import NavIcon from "../app/NavIcon";
+import { CHALLENGE_ARTWORK_MASCOTS } from "../../lib/mascot/catalog";
 import {
   courseRating,
   courseReviewCount,
@@ -121,10 +122,13 @@ function HatchedTealProgress({ pct }: { pct: number }) {
 function ChallengeArtwork({
   title,
   accent,
+  index,
 }: {
   title: string;
   accent: [string, string];
+  index: number;
 }) {
+  const mascotSrc = CHALLENGE_ARTWORK_MASCOTS[index % CHALLENGE_ARTWORK_MASCOTS.length];
   return (
     <div
       style={{
@@ -135,14 +139,14 @@ function ChallengeArtwork({
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        padding: 12,
+        padding: 10,
         color: "#FFFFFF",
       }}
     >
       <span
         style={{
           alignSelf: "flex-start",
-          padding: "3px 7px",
+          padding: "2px 6px",
           borderRadius: 9999,
           background: "rgba(255, 255, 255, 0.22)",
           fontSize: 9,
@@ -153,11 +157,23 @@ function ChallengeArtwork({
       >
         Quest
       </span>
-      <svg width={52} height={52} viewBox="0 0 48 48" fill="none" aria-hidden="true" style={{ alignSelf: "center" }}>
-        <circle cx="24" cy="24" r="20" fill="rgba(255,255,255,0.16)" />
-        <rect x="13" y="13" width="22" height="22" rx="6" fill="rgba(255,255,255,0.9)" />
-        <path d="M19 21h10M19 26h7" stroke="#062D30" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={mascotSrc}
+        alt=""
+        width={68}
+        height={68}
+        style={{
+          alignSelf: "center",
+          width: 68,
+          height: 68,
+          objectFit: "contain",
+          borderRadius: 14,
+          background: "rgba(255,255,255,0.94)",
+          padding: 3,
+          boxShadow: "0 4px 10px rgba(0,0,0,0.16)",
+        }}
+      />
       <span
         style={{
           fontSize: 10,
@@ -341,7 +357,7 @@ export default function CampChallengesCard({
       </p>
 
       <div className="camp-challenges-grid">
-        {visibleItems.map((item) => (
+        {visibleItems.map((item, idx) => (
           <article
             key={item.id}
             style={{
@@ -378,7 +394,7 @@ export default function CampChallengesCard({
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <ChallengeArtwork title={item.title} accent={item.accent} />
+                <ChallengeArtwork title={item.title} accent={item.accent} index={idx} />
               )}
             </button>
 

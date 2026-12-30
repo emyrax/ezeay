@@ -371,6 +371,7 @@ export default function CourseLessonPage() {
           textAlign: "center",
         }}
       >
+        <Mascot action="disappointed" alt="No slides yet" size={108} />
         <span>This lesson has no slides yet.</span>
         <button
           type="button"

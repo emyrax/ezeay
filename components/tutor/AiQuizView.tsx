@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import NavIcon from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useThemeColors } from "../../hooks/useTheme";
 import type { TutorQuiz } from "../../types/tutor";
 
@@ -51,20 +52,24 @@ export default function AiQuizView({ quiz, onAskTutor }: AiQuizViewProps) {
           textAlign: "center",
         }}
       >
-        <span
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={
+            strong
+              ? MASCOT_IMAGES.holdingTrophyOverhead
+              : MASCOT_IMAGES.determinedFlexingFists
+          }
+          alt={strong ? "Great score!" : "Keep going!"}
+          width={112}
+          height={112}
           style={{
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-            background: strong ? `${theme.success}22` : `${theme.warning}22`,
-            color: strong ? theme.success : theme.warning,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            width: 112,
+            height: 112,
+            objectFit: "contain",
+            borderRadius: 24,
+            background: "#FFFFFF",
           }}
-        >
-          <NavIcon name={strong ? "trophy" : "target"} size={30} />
-        </span>
+        />
         <div>
           <h2 style={{ margin: 0, color: theme.text, fontSize: 22, fontWeight: 800 }}>
             {percent}% correct

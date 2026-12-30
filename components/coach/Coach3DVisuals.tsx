@@ -2,6 +2,7 @@
 
 import type { CoachMascotState } from "@/lib/core";
 import type { CoachDocKind } from "../../lib/coach/workspaceMetrics";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 
 export function Coach3DDefs() {
   return (
@@ -137,6 +138,13 @@ export function CoachProjectLogo({ size = 34 }: { size?: number }) {
   );
 }
 
+const COACH_MASCOT_SRC: Record<CoachMascotState, string> = {
+  idle: MASCOT_IMAGES.friendlySalute,
+  listening: MASCOT_IMAGES.relaxingArmchairPhone,
+  thinking: MASCOT_IMAGES.lookingThroughBinoculars,
+  responding: MASCOT_IMAGES.tabletHighFive,
+};
+
 export function CoachMascot3D({
   state = "idle",
   size = 180,
@@ -147,6 +155,7 @@ export function CoachMascot3D({
   const isThinking = state === "thinking";
   const isListening = state === "listening";
   const isResponding = state === "responding";
+  const compact = size <= 64;
 
   const accentGlow = isListening
     ? "#4BE1C8"
@@ -155,6 +164,9 @@ export function CoachMascot3D({
       : isResponding
         ? "#65D6C7"
         : "#2ED4C0";
+
+  const src = COACH_MASCOT_SRC[state];
+  const imgSize = compact ? size : Math.round(size * 0.68);
 
   return (
     <div
@@ -167,6 +179,7 @@ export function CoachMascot3D({
         justifyContent: "center",
         flexShrink: 0,
       }}
+      aria-label="Yui AI Coach Mascot"
     >
       <style>{`
         @keyframes c3d-bot-float {
@@ -182,199 +195,91 @@ export function CoachMascot3D({
         }
       `}</style>
 
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 220 220"
-        fill="none"
-        aria-label="Yui AI Coach 3D Mascot"
-      >
-        {/* Ambient radial aura */}
-        <circle cx="110" cy="110" r="102" fill="url(#c3d-aura)" />
-
-        {/* Circuit board radial ring & traces */}
-        <g opacity={0.85}>
-          <circle
-            cx="110"
-            cy="110"
-            r="56"
-            stroke="#C5D9D7"
-            strokeWidth="1.2"
-            strokeDasharray="4 4"
-          />
-          <circle cx="110" cy="110" r="76" stroke="#D2E4E2" strokeWidth="1" />
-          <path
-            d="M110 54V32l-10-10M149 71l18-18h14M166 110h24l10-8M149 149l18 18v12M110 166v24l10 10M71 149l-18 18H36M54 110H28l-8 8M71 71 53 53V38"
-            stroke="#BDD4D2"
-            strokeWidth="1.35"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {/* Circuit terminal nodes */}
-          {[
-            [100, 22],
-            [181, 53],
-            [200, 102],
-            [167, 179],
-            [120, 200],
-            [36, 167],
-            [20, 118],
-            [53, 38],
-          ].map(([cx, cy], index) => (
-            <circle
-              key={`${cx}-${cy}`}
-              cx={cx}
-              cy={cy}
-              r={index % 2 === 0 ? 3.2 : 2.6}
-              fill={index % 2 === 0 ? "#FFFFFF" : accentGlow}
-              stroke="#7FA9A5"
-              strokeWidth="1.2"
-              className="c3d-pulse-anim"
-              style={{
-                animation: `c3d-node-pulse ${2 + (index % 3) * 0.5}s ease-in-out ${
-                  index * 0.2
-                }s infinite`,
-              }}
-            />
-          ))}
-        </g>
-
-        {/* Central 3D glossy dark sphere + bot head */}
-        <g
-          className="c3d-float-anim"
-          style={{
-            animation: "c3d-bot-float 4.2s ease-in-out infinite",
-            filter: "url(#c3d-glow-shadow)",
-          }}
+      {!compact ? (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 220 220"
+          fill="none"
+          aria-hidden="true"
+          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
         >
-          {/* Outer 3D obsidian disc */}
-          <circle
-            cx="110"
-            cy="110"
-            r="42"
-            fill="url(#c3d-obsidian)"
-            stroke="#FFFFFF"
-            strokeWidth="3.2"
-          />
-          <circle
-            cx="110"
-            cy="110"
-            r="40"
-            stroke="url(#c3d-rim)"
-            strokeWidth="1"
-            opacity="0.7"
-          />
+          <circle cx="110" cy="110" r="102" fill="url(#c3d-aura)" />
+          <g opacity={0.85}>
+            <circle
+              cx="110"
+              cy="110"
+              r="76"
+              stroke="#C5D9D7"
+              strokeWidth="1.2"
+              strokeDasharray="4 4"
+            />
+            <circle cx="110" cy="110" r="88" stroke="#D2E4E2" strokeWidth="1" />
+            {[
+              [110, 22],
+              [181, 53],
+              [198, 110],
+              [167, 179],
+              [110, 198],
+              [36, 167],
+              [22, 110],
+              [53, 38],
+            ].map(([cx, cy], index) => (
+              <circle
+                key={`${cx}-${cy}`}
+                cx={cx}
+                cy={cy}
+                r={index % 2 === 0 ? 3.2 : 2.6}
+                fill={index % 2 === 0 ? "#FFFFFF" : accentGlow}
+                stroke="#7FA9A5"
+                strokeWidth="1.2"
+                className="c3d-pulse-anim"
+                style={{
+                  animation: `c3d-node-pulse ${2 + (index % 3) * 0.5}s ease-in-out ${
+                    index * 0.2
+                  }s infinite`,
+                }}
+              />
+            ))}
+          </g>
+        </svg>
+      ) : null}
 
-          {/* Top 3D antenna */}
-          <rect
-            x="108.2"
-            y="80"
-            width="3.6"
-            height="8"
-            rx="1.8"
-            fill="url(#c3d-ice)"
-          />
-          <circle
-            cx="110"
-            cy="78"
-            r="4.2"
-            fill={accentGlow}
-            stroke="#FFFFFF"
-            strokeWidth="1.1"
-          />
-
-          {/* Side ear pods */}
-          <rect
-            x="80"
-            y="102"
-            width="6.5"
-            height="16"
-            rx="3.2"
-            fill="url(#c3d-ice)"
-          />
-          <rect
-            x="133.5"
-            y="102"
-            width="6.5"
-            height="16"
-            rx="3.2"
-            fill="url(#c3d-ice)"
-          />
-
-          {/* Bot 3D sculpted helmet */}
-          <rect
-            x="85"
-            y="87"
-            width="50"
-            height="42"
-            rx="14"
-            fill="url(#c3d-ice)"
-            stroke="rgba(255,255,255,0.9)"
-            strokeWidth="1.2"
-          />
-          {/* Subtle chin bevel */}
-          <path
-            d="M93 125.5h34"
-            stroke="#9CB4B2"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-
-          {/* Cyber visor */}
-          <rect
-            x="91"
-            y="94"
-            width="38"
-            height="25"
-            rx="8.5"
-            fill="url(#c3d-visor)"
-            stroke="#1CA39E"
-            strokeWidth="1.1"
-          />
-          {/* Visor top specular glint */}
-          <path
-            d="M96 97.5h20"
-            stroke="rgba(255,255,255,0.45)"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-
-          {/* Expressive 3D eyes */}
-          {isThinking ? (
-            <>
-              <circle cx="101" cy="106.5" r="3.4" fill={accentGlow} />
-              <circle cx="110" cy="106.5" r="2.6" fill="#FFFFFF" opacity="0.8" />
-              <circle cx="119" cy="106.5" r="3.4" fill={accentGlow} />
-            </>
-          ) : isListening ? (
-            <>
-              <rect x="98" y="101" width="5.5" height="11" rx="2.75" fill={accentGlow} />
-              <rect x="116.5" y="101" width="5.5" height="11" rx="2.75" fill={accentGlow} />
-            </>
-          ) : (
-            <>
-              <rect x="98" y="102.5" width="6" height="7.5" rx="3" fill="#FFFFFF" />
-              <circle cx="101" cy="106.2" r="1.4" fill={accentGlow} />
-              <rect x="116" y="102.5" width="6" height="7.5" rx="3" fill="#FFFFFF" />
-              <circle cx="119" cy="106.2" r="1.4" fill={accentGlow} />
-            </>
-          )}
-
-          {/* Subtle smile bar */}
-          <path
-            d="M104 114.2c3.5 2 8.5 2 12 0"
-            stroke={accentGlow}
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-
-          {/* Shoulder / base capsule */}
-          <path
-            d="M96 132.5c3.5-2.5 24.5-2.5 28 0l2.5 5.5c-8 4-25 4-33 0l2.5-5.5Z"
-            fill="url(#c3d-mint)"
-          />
-        </g>
-      </svg>
+      <div
+        className={compact ? undefined : "c3d-float-anim"}
+        style={{
+          position: "relative",
+          width: imgSize,
+          height: imgSize,
+          borderRadius: "50%",
+          overflow: "hidden",
+          background: "#FFFFFF",
+          border: `${compact ? 1.5 : 3}px solid ${accentGlow}`,
+          padding: compact ? 2 : 6,
+          boxShadow: compact
+            ? "0 2px 8px rgba(8, 42, 48, 0.14)"
+            : `0 12px 28px rgba(8, 42, 48, 0.18), 0 0 0 4px rgba(255,255,255,0.85)`,
+          animation: compact ? undefined : "c3d-bot-float 4.2s ease-in-out infinite",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt="Yui AI Coach"
+          width={imgSize}
+          height={imgSize}
+          draggable={false}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            display: "block",
+          }}
+        />
+      </div>
     </div>
   );
 }

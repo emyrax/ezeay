@@ -14,6 +14,7 @@ import { useThemeColors } from "@/hooks/useTheme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTabBarInset } from "@/hooks/useTabBarInset";
 import { useProfile } from "@/lib/profile";
+import { MASCOT_IMAGES } from "@/lib/mascot/catalog";
 import { friendlyError, webApi } from "@/lib/api";
 import {
   parseChaptersList,
@@ -166,6 +167,24 @@ export default function CourseChapterPage() {
           <NavIcon name="chevron-left" size={14} color={theme.textMuted} />
           Back to quest map
         </Link>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={
+            healing || !loaded
+              ? MASCOT_IMAGES.sleepingZzz
+              : MASCOT_IMAGES.lookingThroughBinoculars
+          }
+          alt=""
+          width={108}
+          height={108}
+          style={{
+            width: 108,
+            height: 108,
+            objectFit: "contain",
+            borderRadius: 22,
+            background: "#FFFFFF",
+          }}
+        />
         <div>
           {healing || !loaded
             ? "Loading chapter..."

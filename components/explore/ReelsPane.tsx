@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import NavIcon from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useProfile } from "../../lib/profile";
 import { friendlyError, webApi } from "../../lib/api";
 import { useThemeColors } from "../../hooks/useTheme";
@@ -496,7 +497,20 @@ export default function ReelsPane({ refreshKey = 0 }: { refreshKey?: number }) {
             textAlign: "center",
           }}
         >
-          <NavIcon name="close" size={30} color={theme.danger} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MASCOT_IMAGES.disconnectedUnpluggedCord}
+            alt=""
+            width={104}
+            height={104}
+            style={{
+              width: 104,
+              height: 104,
+              objectFit: "contain",
+              borderRadius: 22,
+              background: "#FFFFFF",
+            }}
+          />
           <p style={{ margin: 0, color: theme.text, fontSize: 14, fontWeight: 800 }}>
             Reels couldn&apos;t load
           </p>
@@ -538,7 +552,20 @@ export default function ReelsPane({ refreshKey = 0 }: { refreshKey?: number }) {
             textAlign: "center",
           }}
         >
-          <NavIcon name="play" size={32} color={theme.textMuted} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MASCOT_IMAGES.singingWithMicrophone}
+            alt=""
+            width={104}
+            height={104}
+            style={{
+              width: 104,
+              height: 104,
+              objectFit: "contain",
+              borderRadius: 22,
+              background: "#FFFFFF",
+            }}
+          />
           <p style={{ margin: 0, color: theme.text, fontSize: 15, fontWeight: 800 }}>
             No reels yet
           </p>

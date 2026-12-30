@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { useAuth } from "@clerk/nextjs";
 import Avatar from "./Avatar";
 import NavIcon, { type NavIconName } from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useProfile } from "../../lib/profile";
 import { useThemeColors } from "../../hooks/useTheme";
 import { useResponsive } from "../../hooks/useResponsive";
@@ -397,10 +398,24 @@ function FeedState({
         textAlign: "center",
       }}
     >
-      <NavIcon
-        name={tone === "error" ? "close" : "layers"}
-        size={34}
-        color={tone === "error" ? theme.danger : theme.textMuted}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={
+          tone === "error"
+            ? MASCOT_IMAGES.disconnectedUnpluggedCord
+            : MASCOT_IMAGES.carryingGroceryBag
+        }
+        alt=""
+        width={108}
+        height={108}
+        style={{
+          width: 108,
+          height: 108,
+          objectFit: "contain",
+          borderRadius: 22,
+          background: "#FFFFFF",
+          marginBottom: 4,
+        }}
       />
       <h3 style={{ margin: 0, color: theme.text, fontSize: 17, fontWeight: 800 }}>
         {title}

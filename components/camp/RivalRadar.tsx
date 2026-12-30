@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Avatar from "../app/Avatar";
 import NavIcon from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useThemeColors } from "../../hooks/useTheme";
 import { useCommunityStore } from "../../store/communityStore";
 import { useUserStore } from "../../store/userStore";
@@ -113,9 +114,29 @@ export default function RivalRadar({ getToken, onOpenExplore }: RivalRadarProps)
             fontSize: 11.5,
             color: theme.textMuted,
             textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 8,
           }}
         >
-          {loading ? "Scanning the leaderboard…" : "The leaderboard is warming up."}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MASCOT_IMAGES.lookingThroughBinoculars}
+            alt=""
+            width={72}
+            height={72}
+            style={{
+              width: 72,
+              height: 72,
+              objectFit: "contain",
+              borderRadius: 16,
+              background: "#FFFFFF",
+            }}
+          />
+          <span>
+            {loading ? "Scanning the leaderboard…" : "The leaderboard is warming up."}
+          </span>
         </div>
       )}
 

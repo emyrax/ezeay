@@ -4,10 +4,10 @@ import type { CoachMascotState } from "@/lib/core";
 import type { CoachPalette } from "@/lib/core";
 
 const SOURCES: Record<CoachMascotState, string> = {
-  idle: "/mascot/mascot-waving.jpg",
-  listening: "/mascot/mascot-waving.jpg",
-  thinking: "/mascot/mascot-celebrating.jpg",
-  responding: "/mascot/mascot-celebrating.jpg",
+  idle: "/mascot/mascot_friendly_salute.png",
+  listening: "/mascot/mascot_relaxing_armchair_phone.png",
+  thinking: "/mascot/mascot_looking_through_binoculars.png",
+  responding: "/mascot/mascot_tablet_high_five.png",
 };
 
 export default function CoachMascot({
@@ -66,7 +66,9 @@ export default function CoachMascot({
           position: "relative",
           width: size * 0.82,
           height: size * 0.82,
-          objectFit: "cover",
+          objectFit: "contain",
+          background: "#FFFFFF",
+          padding: 6,
           borderRadius: "50%",
           animation:
             state === "idle"

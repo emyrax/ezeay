@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import Avatar from "./Avatar";
 import NavIcon from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useProfile } from "../../lib/profile";
 import { friendlyError } from "../../lib/api";
 import { useThemeColors } from "../../hooks/useTheme";
@@ -256,6 +257,7 @@ export default function ThreadsPane() {
             message={error}
             actionLabel="Try again"
             onAction={() => void refresh(getToken, includeMine)}
+            tone="error"
           />
         ) : loaded && posts.length === 0 ? (
           <StateBlock
@@ -877,11 +879,13 @@ function StateBlock({
   message,
   actionLabel,
   onAction,
+  tone = "muted",
 }: {
   title: string;
   message: string;
   actionLabel: string;
   onAction: () => void;
+  tone?: "muted" | "error";
 }) {
   const theme = useThemeColors();
   return (
@@ -895,7 +899,25 @@ function StateBlock({
         textAlign: "center",
       }}
     >
-      <NavIcon name="layers" size={34} color={theme.textMuted} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={
+          tone === "error"
+            ? MASCOT_IMAGES.disconnectedUnpluggedCord
+            : MASCOT_IMAGES.announcingMegaphone
+        }
+        alt=""
+        width={108}
+        height={108}
+        style={{
+          width: 108,
+          height: 108,
+          objectFit: "contain",
+          borderRadius: 22,
+          background: "#FFFFFF",
+          marginBottom: 4,
+        }}
+      />
       <h3 style={{ margin: 0, color: theme.text, fontSize: 17, fontWeight: 800 }}>
         {title}
       </h3>

@@ -42,8 +42,8 @@ const DRAFT_KEY = "@yuinx_onboarding_draft_v1";
 const PENDING_KEY = "@yuinx_pending_onboarding_v1";
 
 const AVATAR_LOOKS = [
-  { id: "emerald", bg: "#27d436", src: "/mascot/mascot-waving.jpg", label: "Emerald" },
-  { id: "sky", bg: "#60a5fa", src: "/mascot/mascot-celebrating.jpg", label: "Sky" },
+  { id: "emerald", bg: "#27d436", src: "/mascot/mascot_friendly_salute.png", label: "Emerald" },
+  { id: "sky", bg: "#60a5fa", src: "/mascot/mascot_celebrating_confetti.png", label: "Sky" },
   { id: "amber", bg: "#f59e0b", src: "/brand/yuinx-mark.jpg", label: "Amber" },
 ] as const;
 

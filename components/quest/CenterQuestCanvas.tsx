@@ -15,6 +15,7 @@ import {
   Striped3DProgressBar,
 } from "./ThreeDSvgAssets";
 import NavIcon from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import {
   courseCtaLabel,
   courseRating,
@@ -845,14 +846,35 @@ export default function CenterQuestCanvas({
               flexWrap: "wrap",
             }}
           >
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#102024" }}>
-                {searchText || activeFilter !== "all"
-                  ? "No quests match that filter yet."
-                  : "No quests yet."}
-              </div>
-              <div style={{ fontSize: 12, color: "#5E7175", marginTop: 3 }}>
-                Generate your first AI quest or explore courses from the community.
+            <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={
+                  searchText || activeFilter !== "all"
+                    ? MASCOT_IMAGES.lookingThroughBinoculars
+                    : MASCOT_IMAGES.hikingWithBackpack
+                }
+                alt=""
+                width={64}
+                height={64}
+                style={{
+                  width: 64,
+                  height: 64,
+                  objectFit: "contain",
+                  borderRadius: 16,
+                  background: "#F4F7F6",
+                  flexShrink: 0,
+                }}
+              />
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#102024" }}>
+                  {searchText || activeFilter !== "all"
+                    ? "No quests match that filter yet."
+                    : "No quests yet."}
+                </div>
+                <div style={{ fontSize: 12, color: "#5E7175", marginTop: 3 }}>
+                  Generate your first AI quest or explore courses from the community.
+                </div>
               </div>
             </div>
             <button

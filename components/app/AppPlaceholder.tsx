@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import NavIcon, { type NavIconName } from "./NavIcon";
+import type { NavIconName } from "./NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 import { useThemeColors } from "../../hooks/useTheme";
 import { useTabBarInset } from "../../hooks/useTabBarInset";
 
@@ -14,7 +15,6 @@ interface AppPlaceholderProps {
 export default function AppPlaceholder({
   title,
   subtitle,
-  icon,
 }: AppPlaceholderProps) {
   const theme = useThemeColors();
   const tabBarInset = useTabBarInset(98);
@@ -38,21 +38,22 @@ export default function AppPlaceholder({
           textAlign: "center",
         }}
       >
-        <div
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={MASCOT_IMAGES.waitingOnSuitcases}
+          alt="Yuinx mascot waiting for this section"
+          width={120}
+          height={120}
           style={{
-            width: 64,
-            height: 64,
+            width: 120,
+            height: 120,
+            objectFit: "contain",
+            borderRadius: 24,
+            background: "#FFFFFF",
             margin: "0 auto 16px",
-            borderRadius: 20,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: `linear-gradient(140deg,${theme.tabActive},${theme.accent})`,
-            color: "#FFFFFF",
+            display: "block",
           }}
-        >
-          <NavIcon name={icon} size={28} color="#FFFFFF" strokeWidth={2} />
-        </div>
+        />
         <h1
           style={{
             margin: 0,

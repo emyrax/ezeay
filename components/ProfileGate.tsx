@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useProfile } from "../lib/profile";
+import { MASCOT_IMAGES } from "../lib/mascot/catalog";
 import { styles } from "./onboarding/styles";
 
 export default function ProfileGate({
@@ -26,7 +27,23 @@ export default function ProfileGate({
   if (loading) {
     return (
       <main style={styles.page}>
-        <div style={styles.subtitle}>Loading your profile…</div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MASCOT_IMAGES.sleepingZzz}
+            alt="Loading your profile"
+            width={116}
+            height={116}
+            style={{
+              width: 116,
+              height: 116,
+              objectFit: "contain",
+              borderRadius: 24,
+              background: "#FFFFFF",
+            }}
+          />
+          <div style={styles.subtitle}>Loading your profile…</div>
+        </div>
       </main>
     );
   }
@@ -34,7 +51,23 @@ export default function ProfileGate({
   if (error) {
     return (
       <main style={styles.page}>
-        <div style={{ ...styles.card, maxWidth: 480 }}>
+        <div style={{ ...styles.card, maxWidth: 480, textAlign: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MASCOT_IMAGES.disconnectedUnpluggedCord}
+            alt="Disconnected"
+            width={120}
+            height={120}
+            style={{
+              width: 120,
+              height: 120,
+              objectFit: "contain",
+              borderRadius: 24,
+              background: "#FFFFFF",
+              margin: "0 auto 16px",
+              display: "block",
+            }}
+          />
           <h1 style={styles.title}>We couldn’t load your account</h1>
           <p style={styles.subtitle}>{error}</p>
           <button

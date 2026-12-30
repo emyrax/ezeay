@@ -13,6 +13,7 @@ import { useMissionStore } from "../../store/missionStore";
 import { useSpinStore } from "../../store/spinStore";
 import { useUserStore } from "../../store/userStore";
 import NavIcon, { type NavIconName } from "../app/NavIcon";
+import { MASCOT_IMAGES } from "../../lib/mascot/catalog";
 
 const SEGMENT_COUNT = SPIN_SEGMENTS.length;
 const SEGMENT_ANGLE = 360 / SEGMENT_COUNT;
@@ -337,24 +338,42 @@ export default function SpinWheel() {
               gap: 12,
             }}
           >
-            <span
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 14,
-                background: result.color,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <NavIcon
-                name={ICON_MAP[result.icon] ?? "star"}
-                size={20}
-                color="#FFFFFF"
+            {result.type === "reward" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={MASCOT_IMAGES.spinningGoldCoin}
+                alt="Reward earned"
+                width={46}
+                height={46}
+                style={{
+                  width: 46,
+                  height: 46,
+                  objectFit: "contain",
+                  borderRadius: 14,
+                  background: "#FFFFFF",
+                  flexShrink: 0,
+                }}
               />
-            </span>
+            ) : (
+              <span
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 14,
+                  background: result.color,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <NavIcon
+                  name={ICON_MAP[result.icon] ?? "star"}
+                  size={20}
+                  color="#FFFFFF"
+                />
+              </span>
+            )}
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>
                 {outcomeLabel(result)}

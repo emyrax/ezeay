@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { MASCOT_IMAGES } from "../lib/mascot/catalog";
 
 export default function GlobalError({
   error,
@@ -42,6 +43,22 @@ export default function GlobalError({
             textAlign: "center",
           }}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MASCOT_IMAGES.cryingBrokenGlasses}
+            alt="Yuinx mascot upset over an error"
+            width={128}
+            height={128}
+            style={{
+              width: 128,
+              height: 128,
+              objectFit: "contain",
+              borderRadius: 24,
+              background: "#FFFFFF",
+              margin: "0 auto 16px",
+              display: "block",
+            }}
+          />
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>
             Something went wrong
           </h1>
