@@ -18,6 +18,34 @@ import {
   type MeResponse,
 } from "./api";
 import { buildSignupProfile } from "./onboarding/signup";
+import { answersToProfileUpdates } from "./onboarding/merge";
+import {
+  DRAFT_STORAGE_KEY,
+  PENDING_STORAGE_KEY,
+  parsePendingOnboarding,
+} from "./onboarding/wizardDraft";
+import type { PendingOnboarding } from "../types/onboarding";
+
+function readPendingOnboarding(): PendingOnboarding | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return parsePendingOnboarding(
+      window.localStorage.getItem(PENDING_STORAGE_KEY),
+    );
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingOnboarding(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(PENDING_STORAGE_KEY);
+    window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface ProfileContextValue {
   profile: ApiUserProfile | null;
@@ -66,6 +94,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         const token = await getToken();
         if (!token) throw new Error("Your session expired. Please sign in again.");
 
+        const pending = readPendingOnboarding();
+
         let data: MeResponse;
         try {
           data = await webApi.getMe(token);
@@ -82,16 +112,29 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
                   email: user.primaryEmailAddress?.emailAddress ?? "",
                   photoURL: user.imageUrl || null,
                 },
-                null,
+                pending,
                 null,
               ),
               token,
             );
+            if (pending) clearPendingOnboarding();
             setProfile(created);
             setStats(null);
             return;
           }
           throw err;
+        }
+
+        if (pending && !data.profile.onBoarded) {
+          const updates = {
+            ...answersToProfileUpdates(pending.answers),
+            onBoarded: true,
+          };
+          await webApi.updateProfile(data.profile.uid, updates, token);
+          clearPendingOnboarding();
+          setProfile({ ...data.profile, ...updates } as ApiUserProfile);
+          setStats(data.stats);
+          return;
         }
 
         setProfile(data.profile);

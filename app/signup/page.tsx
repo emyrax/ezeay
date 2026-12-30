@@ -3,7 +3,6 @@ import AuthShell from "../../components/auth/AuthShell";
 import SignUpForm from "../../components/auth/SignUpForm";
 import {
   loginUrlFor,
-  onboardingUrlFor,
   safeRedirectPath,
 } from "../../lib/auth/redirect";
 
@@ -24,7 +23,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   return (
     <AuthShell>
       <SignUpForm
-        redirectTo={onboardingUrlFor(rawRedirect)}
+        redirectTo={finalDestination}
         signInHref={loginUrlFor(finalDestination)}
       />
     </AuthShell>

@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import VenomCursorCanvas from "../effects/VenomCursorCanvas";
 import styles from "./AuthShell.module.css";
 
 interface AuthSlide {
@@ -20,28 +19,28 @@ const SLIDES: AuthSlide[] = [
     headline: "Learn faster, remember longer",
     subtitle: "Personalized paths built around your curiosity and pace.",
     mascot: "/mascot/mascot-waving.jpg",
-    glow: "#FD580A",
+    glow: "#38bdf8",
   },
   {
     id: "exam",
     headline: "Pass every exam, with ease",
     subtitle: "Mock exams, instant grading, and smart study plans.",
     mascot: "/mascot/mascot-celebrating.jpg",
-    glow: "#0B6C41",
+    glow: "#2563eb",
   },
   {
     id: "ai",
     headline: "Your 24/7 AI study partner",
     subtitle: "Turn notes into flashcards, summaries, and practice quizzes.",
     mascot: "/mascot/mascot-waving.jpg",
-    glow: "#EBFF54",
+    glow: "#22d3ee",
   },
   {
     id: "offline",
     headline: "Keep learning anywhere, offline",
     subtitle: "Download study tools and review without a connection.",
     mascot: "/mascot/mascot-celebrating.jpg",
-    glow: "#FD580A",
+    glow: "#60a5fa",
   },
 ];
 
@@ -60,29 +59,10 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
 
   const slide = SLIDES[activeIndex];
 
-  const handleStageMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    e.currentTarget.style.setProperty("--ry", `${(nx * 14).toFixed(2)}deg`);
-    e.currentTarget.style.setProperty("--rx", `${(-ny * 14).toFixed(2)}deg`);
-  };
-
-  const handleStageLeave = (e: React.MouseEvent<HTMLElement>) => {
-    e.currentTarget.style.setProperty("--ry", "0deg");
-    e.currentTarget.style.setProperty("--rx", "0deg");
-  };
-
   return (
     <div className={styles.page}>
-      <section
-        className={styles.leftStage}
-        aria-label="Yuinx highlights"
-        onMouseMove={handleStageMove}
-        onMouseLeave={handleStageLeave}
-      >
-        <VenomCursorCanvas contained intensity="subtle" />
-        <Link href="/" className={styles.brandLink} aria-label="Yuinx home" style={{ position: "relative", zIndex: 2 }}>
+      <section className={styles.leftStage} aria-label="Yuinx highlights">
+        <Link href="/" className={styles.brandLink} aria-label="Yuinx home">
           <span className={styles.brandBadge}>
             <Image
               src="/brand/yuinx-mark.jpg"
@@ -95,7 +75,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
           <span className={styles.brandName}>Yuinx</span>
         </Link>
 
-        <div key={slide.id} className={styles.showcase} style={{ position: "relative", zIndex: 2 }}>
+        <div key={slide.id} className={styles.showcase}>
           <div className={styles.visualStage}>
             <div className={styles.orbGlow} style={{ background: slide.glow }} />
             <div className={styles.mascotFrame}>
@@ -112,14 +92,9 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
 
           <h1 className={styles.slideTitle}>{slide.headline}</h1>
           <p className={styles.slideSub}>{slide.subtitle}</p>
-          <div className={styles.authBadges}>
-            <span className={styles.authBadgePill}>⚡ Instant AI Tutor</span>
-            <span className={styles.authBadgePill}>🌍 54 Countries</span>
-            <span className={styles.authBadgePill}>📶 Offline Ready</span>
-          </div>
         </div>
 
-        <div className={styles.dotsRow} aria-label="Highlight slides" style={{ position: "relative", zIndex: 2 }}>
+        <div className={styles.dotsRow} aria-label="Highlight slides">
           {SLIDES.map((item, idx) => (
             <button
               key={item.id}

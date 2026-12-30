@@ -80,7 +80,7 @@ export default function SsoCallbackPage() {
         : undefined;
     const targetDestination = safeRedirectPath(
       searchParams.get("redirect"),
-      flow === "signUp" ? "/onboarding" : "/app",
+      "/app",
     );
 
     const clerkInternals = clerk as ClerkWithInternals;
@@ -157,7 +157,7 @@ export default function SsoCallbackPage() {
           }
           if ((signIn.status as string) === "complete") {
             const { error: finErr } = await signIn.finalize({
-              navigate: ({ decorateUrl }) => navigateTo("/app", decorateUrl),
+              navigate: ({ decorateUrl }) => navigateTo(targetDestination, decorateUrl),
             });
             if (finErr && mountedRef.current) {
               setError(authErrorMessage(finErr, "We couldn't complete sign-in."));
@@ -186,7 +186,7 @@ export default function SsoCallbackPage() {
           }
           if ((signUp.status as string) === "complete") {
             const { error: finErr } = await signUp.finalize({
-              navigate: ({ decorateUrl }) => navigateTo("/onboarding", decorateUrl),
+              navigate: ({ decorateUrl }) => navigateTo(targetDestination, decorateUrl),
             });
             if (finErr && mountedRef.current) {
               setError(authErrorMessage(finErr, "We couldn't create your account."));
@@ -238,7 +238,7 @@ export default function SsoCallbackPage() {
         // 2. Fallback for any in-flight legacy redirect callback.
         await clerk.handleRedirectCallback({
           signInFallbackRedirectUrl: targetDestination,
-          signUpFallbackRedirectUrl: "/onboarding",
+          signUpFallbackRedirectUrl: targetDestination,
           signInUrl: "/login",
           signUpUrl: "/signup",
         });

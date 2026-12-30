@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState } from "react";
 import { AFRICAN_COUNTRIES, METRICS } from "./data";
-import VenomCursorCanvas from "../effects/VenomCursorCanvas";
 import styles from "./LandingPage.module.css";
 
 type PillItem = {
@@ -17,23 +16,23 @@ type PillItem = {
 };
 
 const SUBJECT_PILLS: PillItem[] = [
-  { label: "Mathematics", color: "#FD580A", bg: "rgba(253,88,10,0.18)", symbol: "math" },
-  { label: "Biology", color: "#EBFF54", bg: "rgba(235,255,84,0.16)", symbol: "bio" },
-  { label: "Chemistry", color: "#22C55E", bg: "rgba(11,108,65,0.32)", symbol: "chem" },
-  { label: "Physics", color: "#FD580A", bg: "rgba(253,88,10,0.18)", symbol: "phys" },
-  { label: "English", color: "#EBFF54", bg: "rgba(235,255,84,0.16)", symbol: "lang" },
-  { label: "Computer Science", color: "#22C55E", bg: "rgba(11,108,65,0.32)", symbol: "code" },
-  { label: "Economics", color: "#FD580A", bg: "rgba(253,88,10,0.18)", symbol: "econ" },
-  { label: "History", color: "#EBFF54", bg: "rgba(235,255,84,0.16)", symbol: "hist" },
+  { label: "Mathematics", color: "#27d436", bg: "rgba(39,212,54,0.16)", symbol: "math" },
+  { label: "Biology", color: "#22c55e", bg: "rgba(34,197,94,0.16)", symbol: "bio" },
+  { label: "Chemistry", color: "#10b981", bg: "rgba(16,185,129,0.16)", symbol: "chem" },
+  { label: "Physics", color: "#34d399", bg: "rgba(52,211,153,0.16)", symbol: "phys" },
+  { label: "English", color: "#60a5fa", bg: "rgba(96,165,250,0.16)", symbol: "lang" },
+  { label: "Computer Science", color: "#38bdf8", bg: "rgba(56,189,248,0.16)", symbol: "code" },
+  { label: "Economics", color: "#4ade80", bg: "rgba(74,222,128,0.16)", symbol: "econ" },
+  { label: "History", color: "#a3e635", bg: "rgba(163,230,53,0.16)", symbol: "hist" },
 ];
 
 const EXAM_PILLS: PillItem[] = [
-  { label: "WAEC · Mathematics", color: "#FD580A", bg: "rgba(253,88,10,0.2)", symbol: "exam" },
-  { label: "JAMB · Physics", color: "#EBFF54", bg: "rgba(235,255,84,0.16)", symbol: "exam" },
-  { label: "NECO · Biology", color: "#22C55E", bg: "rgba(11,108,65,0.32)", symbol: "exam" },
-  { label: "IGCSE · Chemistry", color: "#FD580A", bg: "rgba(253,88,10,0.2)", symbol: "exam" },
-  { label: "SAT · Practice", color: "#EBFF54", bg: "rgba(235,255,84,0.16)", symbol: "math" },
-  { label: "University · Computer Science", color: "#22C55E", bg: "rgba(11,108,65,0.32)", symbol: "code" },
+  { label: "WAEC · Mathematics", color: "#27d436", bg: "rgba(39,212,54,0.18)", symbol: "exam" },
+  { label: "JAMB · Physics", color: "#38bdf8", bg: "rgba(56,189,248,0.18)", symbol: "exam" },
+  { label: "NECO · Biology", color: "#4ade80", bg: "rgba(74,222,128,0.18)", symbol: "exam" },
+  { label: "IGCSE · Chemistry", color: "#34d399", bg: "rgba(52,211,153,0.18)", symbol: "exam" },
+  { label: "SAT · Practice", color: "#60a5fa", bg: "rgba(96,165,250,0.18)", symbol: "math" },
+  { label: "University · Computer Science", color: "#22c55e", bg: "rgba(34,197,94,0.18)", symbol: "code" },
 ];
 
 const FOOTER_COLUMNS = [
@@ -227,21 +226,8 @@ export default function LandingPage() {
     document.getElementById(target)?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleCardMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
-  };
-
-  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--hx", `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty("--hy", `${e.clientY - rect.top}px`);
-  };
-
   return (
     <div className={styles.page}>
-      <VenomCursorCanvas intensity="bold" />
       {/* Floating Top Navigation */}
       <header className={styles.topNav}>
         <button
@@ -277,7 +263,7 @@ export default function LandingPage() {
             }`}
             onClick={() => {
               setMenuOpen(false);
-              router.push("/signup?utm_content=homepage-header&redirect=%2Fapp");
+              router.push("/onboarding?utm_content=homepage-header&redirect=%2Fapp");
             }}
           >
             Get started
@@ -502,8 +488,7 @@ export default function LandingPage() {
       <main>
         {/* Hero Block */}
         <section className={styles.heroWrap}>
-          <div className={styles.heroCard} onMouseMove={handleHeroMouseMove}>
-            <div className={styles.heroSpotlight} aria-hidden="true" />
+          <div className={styles.heroCard}>
             <div className={styles.heroInner}>
               <h1 className={styles.heroTitle}>
                 THE NEW
@@ -512,12 +497,11 @@ export default function LandingPage() {
                 <br />
                 LEARN
               </h1>
-              
               <button
                 type="button"
                 className={styles.heroCta}
                 onClick={() =>
-                  router.push("/signup?utm_content=homepage-hero&redirect=%2Fapp")
+                  router.push("/onboarding?utm_content=homepage-hero&redirect=%2Fapp")
                 }
               >
                 Start learning
@@ -546,7 +530,7 @@ export default function LandingPage() {
                 key={item.label}
                 type="button"
                 className={styles.pill}
-                onClick={() => router.push("/signup")}
+                onClick={() => router.push("/onboarding?redirect=%2Fapp")}
               >
                 <span className={styles.pillIcon} style={{ background: item.bg }}>
                   <PillGlyph symbol={item.symbol} color={item.color} />
@@ -563,12 +547,12 @@ export default function LandingPage() {
             <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
               <path
                 d="M36 10l3.2 13.8L53 27l-13.8 3.2L36 44l-3.2-13.8L19 27l13.8-3.2L36 10z"
-                stroke="#FD580A"
+                stroke="#27d436"
                 strokeWidth="4"
                 strokeLinejoin="round"
-                fill="rgba(253,88,10,0.18)"
+                fill="rgba(39,212,54,0.16)"
               />
-              <path d="M16 10v10M11 15h10M16 42v10M11 47h10" stroke="#EBFF54" strokeWidth="4" strokeLinecap="round" />
+              <path d="M16 10v10M11 15h10M16 42v10M11 47h10" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round" />
             </svg>
           </span>
 
@@ -580,10 +564,7 @@ export default function LandingPage() {
           </p>
 
           <div className={styles.featureTrack}>
-            <article
-              className={`${styles.featureCard} ${styles.cardGreen}`}
-              onMouseMove={handleCardMouseMove}
-            >
+            <article className={`${styles.featureCard} ${styles.cardGreen}`}>
               <h3 className={styles.featureCardTitle}>Yuinx - 24/7 tutor</h3>
               <div className={styles.featureMockup}>
                 <div className={styles.mockupMascot}>
@@ -595,22 +576,12 @@ export default function LandingPage() {
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                 </div>
-                <div className={styles.waveRow} aria-hidden="true">
-                  <span className={styles.waveBar} style={{ animationDelay: "0ms" }} />
-                  <span className={styles.waveBar} style={{ animationDelay: "140ms" }} />
-                  <span className={styles.waveBar} style={{ animationDelay: "280ms" }} />
-                  <span className={styles.waveBar} style={{ animationDelay: "420ms" }} />
-                  <span className={styles.waveBar} style={{ animationDelay: "180ms" }} />
-                </div>
                 <div className={styles.mockupLine} />
                 <div className={styles.mockupLineShort} />
               </div>
             </article>
 
-            <article
-              className={`${styles.featureCard} ${styles.cardMint}`}
-              onMouseMove={handleCardMouseMove}
-            >
+            <article className={`${styles.featureCard} ${styles.cardMint}`}>
               <h3 className={styles.featureCardTitle}>Study plans</h3>
               <div className={styles.featureMockup}>
                 <div className={styles.mockupChecklist}>
@@ -627,10 +598,7 @@ export default function LandingPage() {
               </div>
             </article>
 
-            <article
-              className={`${styles.featureCard} ${styles.cardSky}`}
-              onMouseMove={handleCardMouseMove}
-            >
+            <article className={`${styles.featureCard} ${styles.cardSky}`}>
               <h3 className={styles.featureCardTitle}>Mock Exams</h3>
               <div className={`${styles.featureMockup} ${styles.featureMockupTilt}`}>
                 <span className={styles.mockupBadge}>2026</span>
@@ -646,9 +614,9 @@ export default function LandingPage() {
         <section id="exams" className={styles.section}>
           <span className={styles.sectionGlyph} aria-hidden="true">
             <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
-              <rect x="10" y="14" width="44" height="38" rx="10" stroke="#EBFF54" strokeWidth="4.5" />
-              <path d="M22 8v10M42 8v10M10 26h44" stroke="#EBFF54" strokeWidth="4.5" strokeLinecap="round" />
-              <path d="M24 39l6 6 12-12" stroke="#FD580A" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="10" y="14" width="44" height="38" rx="10" stroke="#38bdf8" strokeWidth="4.5" />
+              <path d="M22 8v10M42 8v10M10 26h44" stroke="#38bdf8" strokeWidth="4.5" strokeLinecap="round" />
+              <path d="M24 39l6 6 12-12" stroke="#27d436" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
 
@@ -663,7 +631,7 @@ export default function LandingPage() {
                 key={exam.label}
                 type="button"
                 className={styles.pill}
-                onClick={() => router.push("/signup")}
+                onClick={() => router.push("/onboarding?redirect=%2Fapp")}
               >
                 <span className={styles.pillIcon} style={{ background: exam.bg }}>
                   <PillGlyph symbol={exam.symbol} color={exam.color} />
@@ -676,7 +644,7 @@ export default function LandingPage() {
           <button
             type="button"
             className={styles.examCta}
-            onClick={() => router.push("/signup")}
+            onClick={() => router.push("/onboarding?redirect=%2Fapp")}
           >
             View all
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -733,14 +701,14 @@ export default function LandingPage() {
               <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
                 <path
                   d="M26 44s-14-8.4-14-18a8 8 0 0 1 14-5.2A8 8 0 0 1 40 26c0 9.6-14 18-14 18z"
-                  stroke="#FD580A"
+                  stroke="#27d436"
                   strokeWidth="4.5"
                   strokeLinejoin="round"
-                  fill="rgba(253,88,10,0.2)"
+                  fill="rgba(39,212,54,0.16)"
                 />
                 <path
                   d="M38 48s-10-6-10-13a5.8 5.8 0 0 1 10-3.8A5.8 5.8 0 0 1 48 35c0 7-10 13-10 13z"
-                  stroke="#EBFF54"
+                  stroke="#7eeea0"
                   strokeWidth="4"
                   strokeLinejoin="round"
                 />
