@@ -3,9 +3,12 @@ const path = require("path");
 const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
 
 function hasValidClerkPublishableKey(raw) {
-  if (!raw || !/^pk_(test|live)_/.test(raw)) return false;
-  const payload = raw.split("_")[2];
-  if (!payload || payload.includes("...")) return false;
+  if (!raw) return false;
+  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
+  const match = /^pk_(test|live)_(.+)$/.exec(cleaned);
+  if (!match) return false;
+  const payload = match[2];
+  if (!payload || payload.includes("...") || payload.length < 8) return false;
   try {
     const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
     const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
@@ -39,6 +42,9 @@ module.exports = function createNextConfig(phase) {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
     ...(isVercel ? {} : { output: "standalone" }),
+    env: {
+      NEXT_PUBLIC_CLERK_DISABLED: hasValidClerkKey ? "" : "1",
+    },
     outputFileTracingRoot: __dirname,
     transpilePackages: ["react-native-web"],
     images: {

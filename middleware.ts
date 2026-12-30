@@ -6,9 +6,12 @@ const isProtectedRoute = createRouteMatcher(["/app(.*)"]);
 const isEntryRoute = createRouteMatcher(["/", "/login(.*)", "/signup(.*)"]);
 
 function isValidClerkPublishableKey(raw: string | undefined): boolean {
-  if (!raw || !/^pk_(test|live)_/.test(raw)) return false;
-  const payload = raw.split("_")[2];
-  if (!payload || payload.includes("...")) return false;
+  if (!raw) return false;
+  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
+  const match = /^pk_(test|live)_(.+)$/.exec(cleaned);
+  if (!match) return false;
+  const payload = match[2];
+  if (!payload || payload.includes("...") || payload.length < 8) return false;
   try {
     const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
     const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
@@ -20,8 +23,10 @@ function isValidClerkPublishableKey(raw: string | undefined): boolean {
 }
 
 function isValidClerkSecretKey(raw: string | undefined): boolean {
-  if (!raw || !/^sk_(test|live)_/.test(raw)) return false;
-  return raw.length > 16 && !raw.includes("...");
+  if (!raw) return false;
+  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
+  if (!/^sk_(test|live)_/.test(cleaned)) return false;
+  return cleaned.length > 16 && !cleaned.includes("...");
 }
 
 const hasClerkKeys =

@@ -60,12 +60,27 @@ export default function OAuthButtons({
     if (pending || disabled) return;
     onError(null);
 
+    if (process.env.NEXT_PUBLIC_CLERK_DISABLED === "1") {
+      onError(
+        "Authentication is not configured on this deployment. Add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in Vercel, then redeploy.",
+      );
+      return;
+    }
+
     if (mode === "signin" && (!signInLoaded || !signIn)) {
-      onError("Sign-in is still loading. Please try again in a moment.");
+      onError(
+        signInLoaded
+          ? "Clerk sign-in failed to initialize. Check your Clerk keys and domain settings."
+          : "Sign-in is still loading. Please try again in a moment.",
+      );
       return;
     }
     if (mode === "signup" && (!signUpLoaded || !signUp)) {
-      onError("Sign-up is still loading. Please try again in a moment.");
+      onError(
+        signUpLoaded
+          ? "Clerk sign-up failed to initialize. Check your Clerk keys and domain settings."
+          : "Sign-up is still loading. Please try again in a moment.",
+      );
       return;
     }
 

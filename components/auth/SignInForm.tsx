@@ -29,7 +29,10 @@ const MFA_LABELS: Record<MfaMethod, string> = {
   backup_code: "Backup code",
 };
 
-const LOADING_MESSAGE = "Sign-in is still loading. Please try again in a moment.";
+const LOADING_MESSAGE =
+  process.env.NEXT_PUBLIC_CLERK_DISABLED === "1"
+    ? "Authentication is not configured on this deployment. Add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY in Vercel, then redeploy."
+    : "Sign-in is still loading. Please try again in a moment.";
 
 export default function SignInForm({ redirectTo = "/app" }: { redirectTo?: string }) {
   const router = useRouter();
