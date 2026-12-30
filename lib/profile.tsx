@@ -18,12 +18,21 @@ import {
   type MeResponse,
 } from "./api";
 import { buildSignupProfile } from "./onboarding/signup";
+import {
+  disableDemoMode,
+  enableDemoMode,
+  isDemoModeActive,
+} from "./demo/demoMode";
+import { demoProfile, demoStats } from "../data/demoCourse";
 
 interface ProfileContextValue {
   profile: ApiUserProfile | null;
   stats: DashboardStats | null;
   loading: boolean;
   error: string | null;
+  isDemo: boolean;
+  enterDemo: () => void;
+  exitDemo: () => void;
   reload: () => void;
   save: (updates: Record<string, unknown>) => Promise<void>;
 }
@@ -37,18 +46,47 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [tick, setTick] = useState(0);
   const fetchingRef = useRef(false);
 
   const reload = useCallback(() => setTick((value) => value + 1), []);
 
+  const enterDemo = useCallback(() => {
+    enableDemoMode();
+    setIsDemo(true);
+    setProfile(demoProfile);
+    setStats(demoStats);
+    setError(null);
+    setLoading(false);
+  }, []);
+
+  const exitDemo = useCallback(() => {
+    disableDemoMode();
+    setIsDemo(false);
+    setProfile(null);
+    setStats(null);
+    setError(null);
+    setTick((value) => value + 1);
+  }, []);
+
   useEffect(() => {
+    if (isDemoModeActive()) {
+      setIsDemo(true);
+      setProfile(demoProfile);
+      setStats(demoStats);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     if (!isLoaded) {
       setLoading(true);
       return;
     }
 
     if (!isSignedIn || !user) {
+      setIsDemo(false);
       setProfile(null);
       setStats(null);
       setError(null);
@@ -110,6 +148,12 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       if (!profile) {
         throw new Error("Profile not loaded. Please wait a moment and try again.");
       }
+      if (isDemo) {
+        setProfile((current) =>
+          current ? ({ ...current, ...updates } as ApiUserProfile) : current,
+        );
+        return;
+      }
       const token = await getToken();
       if (!token) {
         throw new Error("Your session expired. Please sign in again.");
@@ -117,18 +161,30 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       try {
         await webApi.updateProfile(profile.uid, updates, token);
         setProfile((current) =>
-          current ? { ...current, ...updates } as ApiUserProfile : current,
+          current ? ({ ...current, ...updates } as ApiUserProfile) : current,
         );
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : "Failed to save profile.";
         throw new Error(msg);
       }
     },
-    [profile, getToken],
+    [profile, isDemo, getToken],
   );
 
   return (
-    <ProfileContext.Provider value={{ profile, stats, loading, error, reload, save }}>
+    <ProfileContext.Provider
+      value={{
+        profile,
+        stats,
+        loading,
+        error,
+        isDemo,
+        enterDemo,
+        exitDemo,
+        reload,
+        save,
+      }}
+    >
       {children}
     </ProfileContext.Provider>
   );

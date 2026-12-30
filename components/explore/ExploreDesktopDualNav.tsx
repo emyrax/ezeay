@@ -162,14 +162,14 @@ export default function ExploreDesktopDualNav({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/yuinx-logo.webp"
+              src="/brand/yuinx-mark.jpg"
               alt="Yuinx"
               width={36}
               height={36}
               style={{
                 width: 34,
                 height: 34,
-                objectFit: "contain",
+                objectFit: "cover",
                 borderRadius: 8,
               }}
             />

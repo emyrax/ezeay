@@ -1,12 +1,20 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { MixedQuizGradeResult } from "@/lib/core";
 import { useThemeColors } from "@/hooks/useTheme";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import {
+  isCelebrationSoundEnabled,
+  playCelebrationChime,
+  setCelebrationSoundEnabled,
+} from "@/lib/audio/celebrationSound";
 import { savannahNodeForChapter } from "@/lib/course/chapterProgress";
 import { NodeArt } from "@/components/course/NodeArt";
 import QuestGlyph3D from "@/components/quest/QuestGlyph3D";
 import { iconTile3D } from "@/components/quest/questVisuals";
 import Mascot from "@/components/onboarding/Mascot";
+import { ConfettiCannon } from "./ConfettiCannon";
 
 interface ChapterListingItem {
   index: number;
@@ -57,6 +65,35 @@ export function ChapterCelebrationOverlay({
   onReviewFeedback,
 }: ChapterCelebrationOverlayProps) {
   const theme = useThemeColors();
+  const reducedMotion = usePrefersReducedMotion();
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const playedForOpenRef = useRef(false);
+
+  useEffect(() => {
+    setSoundEnabled(isCelebrationSoundEnabled());
+  }, []);
+
+  useEffect(() => {
+    if (!open || !grade) {
+      playedForOpenRef.current = false;
+      return;
+    }
+    if (playedForOpenRef.current) return;
+    playedForOpenRef.current = true;
+    if (isCelebrationSoundEnabled()) {
+      playCelebrationChime(chapterCompleted);
+    }
+  }, [open, grade, chapterCompleted]);
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setCelebrationSoundEnabled(next);
+    if (next) {
+      playCelebrationChime(chapterCompleted);
+    }
+  };
+
   if (!open || !grade) return null;
 
   const nodeKey = savannahNodeForChapter(chapterIndex, Math.max(1, totalChapters));
@@ -98,24 +135,28 @@ export function ChapterCelebrationOverlay({
       `}</style>
 
       {/* Ambient floating 3D confetti gems */}
-      {CONFETTI_SPOTS.map((spot, idx) => (
-        <span
-          key={idx}
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            left: spot.left,
-            top: spot.top,
-            width: spot.size,
-            height: spot.size,
-            borderRadius: idx % 2 === 0 ? 4 : 99,
-            background: spot.color,
-            boxShadow: `0 0 18px ${spot.color}`,
-            pointerEvents: "none",
-            animation: `yuinx-confetti-pop 3s ease-in-out ${spot.delay} infinite`,
-          }}
-        />
-      ))}
+      {!reducedMotion &&
+        CONFETTI_SPOTS.map((spot, idx) => (
+          <span
+            key={idx}
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              left: spot.left,
+              top: spot.top,
+              width: spot.size,
+              height: spot.size,
+              borderRadius: idx % 2 === 0 ? 4 : 99,
+              background: spot.color,
+              boxShadow: `0 0 18px ${spot.color}`,
+              pointerEvents: "none",
+              opacity: 0.72,
+              animation: `yuinx-confetti-pop 3s ease-in-out ${spot.delay} infinite`,
+            }}
+          />
+        ))}
+
+      <ConfettiCannon active={open} intense={chapterCompleted} />
 
       <div
         style={{
@@ -127,10 +168,49 @@ export function ChapterCelebrationOverlay({
           boxShadow: `0 28px 90px rgba(0, 0, 0, 0.65), 0 0 60px ${theme.primary}33`,
           padding: "28px 22px 24px",
           position: "relative",
+          zIndex: 1,
           overflow: "hidden",
           textAlign: "center",
         }}
       >
+        <button
+          type="button"
+          onClick={handleToggleSound}
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? "Mute celebration sound" : "Enable celebration sound"}
+          title={soundEnabled ? "Celebration sound on" : "Celebration sound off"}
+          style={{
+            position: "absolute",
+            top: 16,
+            right: 16,
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            border: `1px solid ${theme.border}`,
+            background: soundEnabled ? `${theme.primary}18` : theme.surfaceAlt,
+            color: soundEnabled ? theme.primary : theme.textMuted,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            zIndex: 2,
+          }}
+        >
+          {soundEnabled ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          )}
+        </button>
+
         {/* Top Hero 3D Badge */}
         <div
           style={{

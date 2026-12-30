@@ -94,11 +94,11 @@ export default function AppSidebar() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/yuinx-logo.webp"
+            src="/brand/yuinx-mark.jpg"
             alt=""
             width={28}
             height={28}
-            style={{ objectFit: "contain", borderRadius: 6 }}
+            style={{ objectFit: "cover", borderRadius: 6 }}
           />
         </div>
         {sidebarExpanded ? (

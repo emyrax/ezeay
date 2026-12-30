@@ -90,16 +90,22 @@ export function OnboardingShell({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/yuinx-mark.webp"
+              src="/brand/yuinx-mark.jpg"
               alt=""
-              style={{ width: 24, height: 24, display: "block" }}
+              width={24}
+              height={24}
+              style={{ width: 24, height: 24, borderRadius: 6, objectFit: "cover", display: "block" }}
             />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/yuinx-wordmark-dark.webp"
-              alt="Yuinx"
-              style={{ height: 18, width: "auto", display: "block" }}
-            />
+            <span
+              style={{
+                fontSize: 16,
+                fontWeight: 800,
+                letterSpacing: -0.3,
+                color: ONBOARDING_COLORS.text,
+              }}
+            >
+              Yuinx
+            </span>
           </Link>
 
           <Link

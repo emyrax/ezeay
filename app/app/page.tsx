@@ -16,9 +16,10 @@ import {
 import { useCourseStore } from "../../store/courseStore";
 import { useEnrollmentStore } from "../../store/courseEnrollmentStore";
 import { useProgressStore } from "../../store/courseProgressStore";
+import { buildDemoDays, demoCourse, demoEnrollment } from "../../data/demoCourse";
 
 export default function CampPage() {
-  const { profile, loading } = useProfile();
+  const { profile, loading, isDemo } = useProfile();
   const { getToken } = useAuth();
   const theme = useThemeColors();
 
@@ -64,7 +65,7 @@ export default function CampPage() {
   }, [enrollments, loadProgressFromDetails]);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || isDemo) return;
     let cancelled = false;
     (async () => {
       const token = await getToken();
@@ -84,6 +85,7 @@ export default function CampPage() {
     };
   }, [
     profile,
+    isDemo,
     getToken,
     loadDays,
     loadCheckIn,
@@ -92,6 +94,25 @@ export default function CampPage() {
     fetchEnrollments,
     ensureTodaySession,
   ]);
+
+  const demoDays = useMemo(() => (isDemo ? buildDemoDays() : []), [isDemo]);
+  const effectiveDays = isDemo && days.length === 0 ? demoDays : days;
+  const effectiveCourses = isDemo
+    ? courses.some((c) => c.id === demoCourse.id)
+      ? courses
+      : [demoCourse, ...courses]
+    : courses;
+  const effectiveEnrollments = isDemo
+    ? enrollments.some((e) => e.courseId === demoCourse.id)
+      ? enrollments
+      : [demoEnrollment, ...enrollments]
+    : enrollments;
+  const effectiveStreak = isDemo
+    ? Math.max(currentStreak, profile?.currentStreak ?? 4)
+    : currentStreak;
+  const effectiveCanCheckIn = isDemo
+    ? lastCheckInDate !== new Date().toISOString().slice(0, 10)
+    : canCheckIn();
 
   const completedMissionCount = useMemo(
     () =>
@@ -121,14 +142,14 @@ export default function CampPage() {
   return (
     <CampDesktopDashboard
       profile={profile}
-      days={days}
-      courses={courses}
-      enrollments={enrollments}
+      days={effectiveDays}
+      courses={effectiveCourses}
+      enrollments={effectiveEnrollments}
       passedQuizzes={passedQuizzes}
       lastCheckInDate={lastCheckInDate}
-      currentStreak={currentStreak}
+      currentStreak={effectiveStreak}
       completedMissionCount={completedMissionCount}
-      canCheckInToday={canCheckIn()}
+      canCheckInToday={effectiveCanCheckIn}
       getToken={getToken}
     />
   );

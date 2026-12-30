@@ -137,12 +137,19 @@ export default function HeaderSection({
             marginBottom: 14,
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/yuinx-wordmark-dark.webp"
-            alt="Yuinx"
-            style={{ height: 24, width: "auto", display: "block" }}
-          />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/yuinx-mark.jpg"
+              alt=""
+              width={24}
+              height={24}
+              style={{ width: 24, height: 24, borderRadius: 6, objectFit: "cover", display: "block" }}
+            />
+            <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: -0.3, color: "#FFFFFF" }}>
+              Yuinx
+            </span>
+          </span>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
 {[

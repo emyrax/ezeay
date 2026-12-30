@@ -20,6 +20,9 @@ import { useProgressStore } from "@/store/courseProgressStore";
 import { useCourseStore } from "@/store/courseStore";
 import { useStatsStore } from "@/store/statsStore";
 import { useAuth } from "@clerk/nextjs";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { isDemoCourseId, isDemoModeActive } from "@/lib/demo/demoMode";
+import { demoCourse } from "@/data/demoCourse";
 import type { MixedQuizGradeResult } from "@/lib/core";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -40,12 +43,15 @@ export default function CourseLessonPage() {
     : 0;
 
   const theme = useThemeColors();
+  const reducedMotion = usePrefersReducedMotion();
   const { isWebWide } = useResponsive();
   const router = useRouter();
   const { getToken } = useAuth();
   const { profile } = useProfile();
+  const demoActive = isDemoCourseId(courseId) || isDemoModeActive();
 
-  const course = useCourseStore((s) => s.getCourseById(courseId));
+  const storedCourse = useCourseStore((s) => s.getCourseById(courseId));
+  const course = storedCourse ?? (isDemoCourseId(courseId) ? demoCourse : undefined);
   const enrollment = useEnrollmentStore((s) =>
     s.enrollments.find((e) => e.courseId === courseId),
   );
@@ -85,7 +91,7 @@ export default function CourseLessonPage() {
   // While the learner reads/listens to this lesson, silently craft & save
   // the next subtopics (and cloud audio) in the background.
   useEffect(() => {
-    if (!lesson || !course || !profile) return;
+    if (demoActive || !lesson || !course || !profile) return;
     const chapters = parseChaptersList(course.chapters);
     if (chapters.length === 0) return;
     void prefetchUpcoming({
@@ -97,6 +103,7 @@ export default function CourseLessonPage() {
       limit: 2,
     });
   }, [
+    demoActive,
     lesson,
     course,
     profile,
@@ -113,6 +120,7 @@ export default function CourseLessonPage() {
 
   const completeLessonAndSync = useCallback(async () => {
     markSlidesFinished(courseId, chapterIndex, subtopicIndex);
+    if (demoActive) return;
     try {
       let targetEnrollment = enrollment;
       if (!targetEnrollment && profile?.uid) {
@@ -142,6 +150,7 @@ export default function CourseLessonPage() {
     }
   }, [
     markSlidesFinished,
+    demoActive,
     courseId,
     chapterIndex,
     subtopicIndex,
@@ -161,6 +170,8 @@ export default function CourseLessonPage() {
       recordQuizScore(courseId, chapterIndex, subtopicIndex, result.scorePct);
       markSubtopicCompleted(courseId, chapterIndex, subtopicIndex);
       setCelebrationGrade(result);
+
+      if (demoActive) return;
 
       try {
         if (profile?.uid) {
@@ -207,6 +218,7 @@ export default function CourseLessonPage() {
       recordQuizAttempt,
       recordQuizScore,
       markSubtopicCompleted,
+      demoActive,
       courseId,
       chapterIndex,
       subtopicIndex,
@@ -235,6 +247,37 @@ export default function CourseLessonPage() {
   const handlePrev = useCallback(() => {
     setCurrentIndex((idx) => (idx <= 0 ? 0 : idx - 1));
   }, []);
+
+  useEffect(() => {
+    if (finished || quizOpen || celebrationGrade !== null || total === 0) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        handleNext();
+      } else if (event.key === "ArrowLeft" && currentIndex > 0) {
+        event.preventDefault();
+        handlePrev();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [finished, quizOpen, celebrationGrade, total, currentIndex, handleNext, handlePrev]);
 
   if (isLoading) {
     return (
@@ -434,73 +477,85 @@ export default function CourseLessonPage() {
         />
       ) : (
         <div>
-          <LessonStage
-            slide={currentSlide}
-            index={currentIndex}
-            total={total}
-          />
-
-          <LessonProgress index={currentIndex} total={total} />
-
-          {currentSlide.checkpoint ? (
-            <LessonCheckpointCard
-              key={currentSlide.id}
-              checkpoint={currentSlide.checkpoint}
-              onSolved={() => {}}
-              onContinue={handleNext}
+          <div
+            key={currentSlide.id}
+            style={{
+              transition: reducedMotion ? "none" : "opacity 220ms ease",
+            }}
+          >
+            <LessonStage
+              slide={currentSlide}
+              index={currentIndex}
+              total={total}
             />
-          ) : null}
 
-          {currentSlide.narration && (
-            <div
-              style={{
-                marginTop: 24,
-                background: theme.surface,
-                borderRadius: 16,
-                border: `1px solid ${theme.border}`,
-                padding: 24,
-              }}
-            >
-              <h3
+            <LessonProgress index={currentIndex} total={total} />
+
+            {currentSlide.checkpoint ? (
+              <LessonCheckpointCard
+                key={currentSlide.id}
+                checkpoint={currentSlide.checkpoint}
+                onSolved={() => {}}
+                onContinue={handleNext}
+              />
+            ) : null}
+
+            {currentSlide.narration && (
+              <div
                 style={{
-                  margin: "0 0 12px",
-                  fontSize: 18,
-                  fontWeight: 700,
-                  color: theme.text,
+                  marginTop: 20,
+                  background: theme.surface,
+                  borderRadius: 16,
+                  border: `1px solid ${theme.border}`,
+                  padding: "16px 20px",
                 }}
               >
-                {currentSlide.title ?? lesson.title}
-              </h3>
-              {audioUrl && (
-                <audio
-                  controls
-                  src={audioUrl}
+                <div
                   style={{
-                    width: "100%",
-                    margin: "12px 0",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: 0.65,
+                    textTransform: "uppercase",
+                    color: theme.textMuted,
+                    marginBottom: 6,
                   }}
                 >
-                  Your browser does not support the audio element.
-                </audio>
-              )}
-              <p
-                style={{
-                  margin: "8px 0 0",
-                  fontSize: 13,
-                  color: theme.textSecondary,
-                }}
-              >
-                {currentSlide.narration}
-              </p>
-            </div>
-          )}
+                  {audioUrl ? "Voice Narration & Notes" : "Lesson Notes"}
+                </div>
+                {audioUrl && (
+                  <audio
+                    controls
+                    src={audioUrl}
+                    style={{
+                      width: "100%",
+                      margin: "8px 0 12px",
+                    }}
+                  >
+                    Your browser does not support the audio element.
+                  </audio>
+                )}
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13.5,
+                    lineHeight: 1.6,
+                    color: theme.textSecondary,
+                  }}
+                >
+                  {currentSlide.narration}
+                </p>
+              </div>
+            )}
+          </div>
 
           <div
             style={{
               display: "flex",
+              alignItems: "center",
               justifyContent: "space-between",
-              marginTop: 32,
-              paddingTop: 24,
+              gap: 12,
+              marginTop: 28,
+              paddingTop: 20,
               borderTop: `1px solid ${theme.border}`,
             }}
           >
@@ -508,7 +563,7 @@ export default function CourseLessonPage() {
               type="button"
               onClick={handlePrev}
               style={{
-                padding: "8px 16px",
+                padding: "9px 16px",
                 border: `1px solid ${theme.border}`,
                 borderRadius: 12,
                 background: theme.surface,
@@ -520,25 +575,37 @@ export default function CourseLessonPage() {
               }}
               disabled={currentIndex <= 0}
             >
-              Previous
+              ← Previous
             </button>
+
+            {isWebWide && (
+              <span
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: theme.textMuted,
+                }}
+              >
+                Use ← / → keys to navigate slides
+              </span>
+            )}
 
             <button
               type="button"
               onClick={handleNext}
               style={{
-                padding: "8px 16px",
+                padding: "9px 18px",
                 border: `1px solid ${currentIndex >= total - 1 ? theme.primary : theme.border}`,
                 borderRadius: 12,
                 background:
-                  currentIndex >= total - 1 ? theme.primary : "transparent",
+                  currentIndex >= total - 1 ? theme.primary : theme.surfaceAlt,
                 color: currentIndex >= total - 1 ? "#FFFFFF" : theme.text,
                 fontSize: 13,
-                fontWeight: 600,
+                fontWeight: 700,
                 cursor: "pointer",
               }}
             >
-              {currentIndex >= total - 1 ? "Finish" : "Next"}
+              {currentIndex >= total - 1 ? "Finish →" : "Next →"}
             </button>
           </div>
         </div>

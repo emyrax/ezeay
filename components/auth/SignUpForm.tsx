@@ -372,6 +372,10 @@ export default function SignUpForm({
             <Link href={signInHref} className={styles.footerLink}>
               Sign in
             </Link>
+            {" · "}
+            <Link href="/app?demo=1" className={styles.footerLink}>
+              Try guided demo
+            </Link>
           </p>
         </>
       )}

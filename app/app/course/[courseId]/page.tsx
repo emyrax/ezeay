@@ -30,6 +30,8 @@ import { useChapterProductionStore } from "@/store/chapterProductionStore";
 import { useStatsStore } from "@/store/statsStore";
 import { useCheckInStore } from "@/store/checkInStore";
 import { chapterJobKey } from "@/lib/core";
+import { isDemoCourseId } from "@/lib/demo/demoMode";
+import { demoCourse } from "@/data/demoCourse";
 
 interface CourseFeedStats {
   likedByMe: boolean;
@@ -52,7 +54,9 @@ export default function CourseDetailPage() {
   const { width, isWebWide } = useResponsive();
   const tabBarInset = useTabBarInset(98);
 
-  const course = useCourseStore((s) => s.getCourseById(courseId));
+  const isDemoCourse = isDemoCourseId(courseId);
+  const storedCourse = useCourseStore((s) => s.getCourseById(courseId));
+  const course = storedCourse ?? (isDemoCourse ? demoCourse : undefined);
   const loaded = useCourseStore((s) => s.loaded);
   const fetchCourses = useCourseStore((s) => s.fetchCourses);
   const upsertCourse = useCourseStore((s) => s.upsertCourse);
@@ -115,7 +119,7 @@ export default function CourseDetailPage() {
   }, [progressLoaded, loadProgress]);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || isDemoCourse) return;
     let cancelled = false;
     (async () => {
       await Promise.allSettled([
@@ -133,6 +137,7 @@ export default function CourseDetailPage() {
     };
   }, [
     profile,
+    isDemoCourse,
     getToken,
     fetchCourses,
     fetchEnrollments,
@@ -149,7 +154,7 @@ export default function CourseDetailPage() {
 
   // Self-heal direct deep links when course isn't in store yet
   useEffect(() => {
-    if (course || !profile || !courseId) return;
+    if (isDemoCourse || course || !profile || !courseId) return;
     if (courseId.startsWith("generating_")) return;
     let cancelled = false;
     setHealing(true);
@@ -169,11 +174,12 @@ export default function CourseDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [course, profile, courseId, getToken, upsertCourse, attempt]);
+  }, [isDemoCourse, course, profile, courseId, getToken, upsertCourse, attempt]);
 
   const canTrack = useMemo(
     () =>
       !!(
+        !isDemoCourse &&
         courseId &&
         course &&
         profile &&
@@ -182,7 +188,7 @@ export default function CourseDetailPage() {
         course.sharedAt &&
         course.creatorId !== profile.uid
       ),
-    [courseId, course, profile],
+    [isDemoCourse, courseId, course, profile],
   );
 
   // Sync auto-enroll, views, and public stats
@@ -275,7 +281,7 @@ export default function CourseDetailPage() {
   // crafting modals) and silently prepare the next ungenerated subtopics.
   const prefetchedCourseRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!courseId || !profile || chapters.length === 0) return;
+    if (isDemoCourse || !courseId || !profile || chapters.length === 0) return;
     if (courseId.startsWith("generating_")) return;
     let cancelled = false;
     (async () => {
@@ -295,6 +301,7 @@ export default function CourseDetailPage() {
       cancelled = true;
     };
   }, [
+    isDemoCourse,
     courseId,
     profile,
     chapters,
@@ -306,7 +313,7 @@ export default function CourseDetailPage() {
 
   // Sync course completion to DB once all chapters pass
   useEffect(() => {
-    if (!courseId || !profile || totalChapters === 0) return;
+    if (isDemoCourse || !courseId || !profile || totalChapters === 0) return;
     if (completedChapters !== totalChapters) return;
     if (!enrollment || enrollment.isCompleted || completionSyncedRef.current) {
       return;
@@ -314,6 +321,7 @@ export default function CourseDetailPage() {
     completionSyncedRef.current = true;
     void completeEnrollment(enrollment.id, getToken);
   }, [
+    isDemoCourse,
     courseId,
     profile,
     totalChapters,
@@ -363,6 +371,10 @@ export default function CourseDetailPage() {
   const handleStartChapter = useCallback(
     (chapterIndex: number) => {
       setSelectedChapterIdx(null);
+      if (isDemoCourse) {
+        handleOpenChapterRoute(chapterIndex);
+        return;
+      }
       const ch = chapters[chapterIndex];
       const existingJob = productionJobs[chapterJobKey(courseId, chapterIndex)];
       if (existingJob?.stage === "ready") {
@@ -377,7 +389,7 @@ export default function CourseDetailPage() {
         getToken,
       });
     },
-    [chapters, courseId, getToken, handleOpenChapterRoute, productionJobs, startChapterCraft],
+    [isDemoCourse, chapters, courseId, getToken, handleOpenChapterRoute, productionJobs, startChapterCraft],
   );
 
   const handleMapChapterClick = useCallback(

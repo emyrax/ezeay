@@ -8,6 +8,8 @@ import type {
 } from "@/lib/core";
 import { useThemeColors } from "@/hooks/useTheme";
 import { friendlyError, webApi } from "@/lib/api";
+import { isDemoCourseId } from "@/lib/demo/demoMode";
+import { getDemoQuizQuestions, gradeDemoQuiz } from "@/data/demoCourse";
 import QuestGlyph3D from "@/components/quest/QuestGlyph3D";
 import { cardDepth, glassSurface, iconTile3D } from "@/components/quest/questVisuals";
 import Mascot from "@/components/onboarding/Mascot";
@@ -41,6 +43,7 @@ export function ChapterKnowledgeQuizModal({
   onQuizPassed,
 }: ChapterKnowledgeQuizModalProps) {
   const theme = useThemeColors();
+  const isDemo = isDemoCourseId(courseId);
   const [phase, setPhase] = useState<
     "generating" | "active" | "grading" | "results" | "error"
   >("generating");
@@ -57,6 +60,15 @@ export function ChapterKnowledgeQuizModal({
     setErrorMessage(null);
     setGrade(null);
     setAnswers({});
+
+    if (isDemo) {
+      const demoQuestions = getDemoQuizQuestions(chapterIndex);
+      setQuestions(demoQuestions);
+      setPhase("active");
+      return () => {
+        cancelled = true;
+      };
+    }
 
     (async () => {
       try {
@@ -105,11 +117,22 @@ export function ChapterKnowledgeQuizModal({
     setPhase("grading");
     setErrorMessage(null);
     try {
-      const token = await getToken();
-      if (!token) throw new Error("Please sign in again to grade your quiz.");
       const payloadAnswers: MixedQuizAnswer[] = questions.map(
         (q) => answers[q.id] ?? { questionId: q.id },
       );
+
+      if (isDemo) {
+        const result = gradeDemoQuiz(questions, payloadAnswers);
+        setGrade(result);
+        setPhase("results");
+        if (result.passed) {
+          onQuizPassed?.(result);
+        }
+        return;
+      }
+
+      const token = await getToken();
+      if (!token) throw new Error("Please sign in again to grade your quiz.");
       const result = await webApi.lessons.gradeKnowledgeQuiz(
         courseId,
         chapterIndex,
@@ -598,7 +621,7 @@ export function ChapterKnowledgeQuizModal({
                             display: "block",
                           }}
                         />
-                        {!locked && (
+                        {!locked && !isDemo && (
                           <VoicePromptRecorder
                             variant="docked"
                             mode="quiz_answer"

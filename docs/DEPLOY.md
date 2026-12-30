@@ -276,18 +276,19 @@ Full app check: sign in on the **hosted build** → generate a course (calls `/a
 
 ### 2.8 Point the hosted web app (Vercel / Next.js) at the API
 
-Web is the Next.js app in `apps/web`; the root `vercel.json` builds `npm run build --workspace @yuinx/web` and publishes `apps/web/.next`. Both `NEXT_PUBLIC_*` values are inlined at build time, so the Vercel project must be **rebuilt**, not restarted:
+Web is the root Next.js app (`app/`, configured via the root `vercel.json`). Both `NEXT_PUBLIC_*` values are inlined at build time, so the Vercel project must be **rebuilt**, not restarted:
 
-1. Vercel → project → **Settings → Environment Variables** (Production):
+1. Vercel → project → **Settings → General → Root Directory**: leave empty (repo root).
+2. Vercel → project → **Settings → Environment Variables** (assign to **both Production and Preview**):
    - `NEXT_PUBLIC_API_URL` = `https://yuinx.fly.dev`
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` = the `pk_test_...` (or `pk_live_...`) matching the server's `CLERK_SECRET_KEY`
    - `CLERK_SECRET_KEY` = the matching `sk_test_...` / `sk_live_...` (required by `clerkMiddleware`)
    - Optional: `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/login`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/signup`, `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/app`, `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/onboarding`
-2. **Redeploy** the project (Deployments → ⋯ → Redeploy, or push to `main`).
-3. Clerk dashboard → the same instance → add the deployed origin (e.g. `https://ezeay.vercel.app`) to allowed origins/redirect URLs.
-4. Add every browser origin to the Fly `CORS_ORIGINS` secret (comma-separated) and redeploy. Vercel **preview** URLs (`*-git-*.vercel.app`) are not allowed unless explicitly listed.
+3. **Redeploy** the project (Deployments → ⋯ → Redeploy, or push to `main`).
+4. Clerk dashboard → the same instance → add the deployed origin (e.g. `https://ezeay.vercel.app`) to allowed origins/redirect URLs.
+5. On the API server, add your production Vercel origin to `CORS_ORIGINS` (comma-separated) and set `ALLOW_VERCEL_PREVIEWS=true` if preview URLs (`*.vercel.app`) should call the API, then redeploy.
 
-> Vercel must use the repo root as the project root (monorepo workspace install). `apps/web/.env.local` is for local dev only.
+> Keep the repo root as the Vercel project root. `.env.local` is for local dev only.
 
 ### 2.9 Custom domain (optional)
 

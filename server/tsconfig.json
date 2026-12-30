@@ -6,9 +6,10 @@
     "strict": true,
     "outDir": "dist",
     "rootDir": "..",
-    "downlevelIteration": true,
+    "ignoreDeprecations": "6.0",
     "baseUrl": "..",
     "paths": {
+      "@/*": ["./*"],
       "drizzle-orm": ["./node_modules/drizzle-orm"],
       "drizzle-orm/*": ["./node_modules/drizzle-orm/*"]
     },

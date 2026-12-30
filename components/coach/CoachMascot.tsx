@@ -4,10 +4,10 @@ import type { CoachMascotState } from "@/lib/core";
 import type { CoachPalette } from "@/lib/core";
 
 const SOURCES: Record<CoachMascotState, string> = {
-  idle: "mascot_posing",
-  listening: "mascot_waving",
-  thinking: "mascot_loading",
-  responding: "mascot_emitting_energy",
+  idle: "/mascot/mascot-waving.jpg",
+  listening: "/mascot/mascot-waving.jpg",
+  thinking: "/mascot/mascot-celebrating.jpg",
+  responding: "/mascot/mascot-celebrating.jpg",
 };
 
 export default function CoachMascot({
@@ -57,7 +57,7 @@ export default function CoachMascot({
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={`/mascot/gamification/${source}-web.webp`}
+        src={source}
         alt="Yui"
         width={size * 0.82}
         height={size * 0.82}
@@ -66,7 +66,8 @@ export default function CoachMascot({
           position: "relative",
           width: size * 0.82,
           height: size * 0.82,
-          objectFit: "contain",
+          objectFit: "cover",
+          borderRadius: "50%",
           animation:
             state === "idle"
               ? "yuinx-coach-breathe 4.8s ease-in-out infinite"

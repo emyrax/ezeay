@@ -24,6 +24,8 @@ import { useEnrollmentStore } from "@/store/courseEnrollmentStore";
 import { useProgressStore } from "@/store/courseProgressStore";
 import { useStatsStore } from "@/store/statsStore";
 import { useCheckInStore } from "@/store/checkInStore";
+import { isDemoCourseId } from "@/lib/demo/demoMode";
+import { demoCourse } from "@/data/demoCourse";
 
 export default function CourseChapterPage() {
   const params = useParams<{ courseId: string; chapterIndex: string }>();
@@ -38,7 +40,9 @@ export default function CourseChapterPage() {
   const { isWebWide } = useResponsive();
   const tabBarInset = useTabBarInset(98);
 
-  const course = useCourseStore((s) => s.getCourseById(courseId));
+  const isDemoCourse = isDemoCourseId(courseId);
+  const storedCourse = useCourseStore((s) => s.getCourseById(courseId));
+  const course = storedCourse ?? (isDemoCourse ? demoCourse : undefined);
   const loaded = useCourseStore((s) => s.loaded);
   const fetchCourses = useCourseStore((s) => s.fetchCourses);
   const upsertCourse = useCourseStore((s) => s.upsertCourse);
@@ -70,14 +74,14 @@ export default function CourseChapterPage() {
   }, [progressLoaded, loadProgress]);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || isDemoCourse) return;
     void Promise.allSettled([
       fetchCourses(profile.uid, getToken),
       fetchEnrollments(profile.uid, getToken),
       loadDays(profile.uid, getToken),
       loadCheckIn(profile.uid, getToken),
     ]);
-  }, [profile, getToken, fetchCourses, fetchEnrollments, loadDays, loadCheckIn]);
+  }, [profile, isDemoCourse, getToken, fetchCourses, fetchEnrollments, loadDays, loadCheckIn]);
 
   useEffect(() => {
     if (!courseId || !enrollment?.progressDetails) return;
@@ -85,7 +89,7 @@ export default function CourseChapterPage() {
   }, [courseId, enrollment?.progressDetails, loadProgressFromDetails]);
 
   useEffect(() => {
-    if (course || !profile || !courseId) return;
+    if (isDemoCourse || course || !profile || !courseId) return;
     if (courseId.startsWith("generating_")) return;
     let cancelled = false;
     setHealing(true);
@@ -105,7 +109,7 @@ export default function CourseChapterPage() {
     return () => {
       cancelled = true;
     };
-  }, [course, profile, courseId, getToken, upsertCourse]);
+  }, [isDemoCourse, course, profile, courseId, getToken, upsertCourse]);
 
   const chapters = useMemo(
     () => parseChaptersList(course?.chapters),

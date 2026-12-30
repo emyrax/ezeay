@@ -356,14 +356,14 @@ export function ProjectLogo({ size = 34 }: { size?: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/brand/yuinx-logo.webp"
+      src="/brand/yuinx-mark.jpg"
       alt="Yuinx"
       width={size}
       height={size}
       style={{
         width: size,
         height: size,
-        objectFit: "contain",
+        objectFit: "cover",
         borderRadius: 9,
         display: "block",
       }}
