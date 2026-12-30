@@ -49,6 +49,9 @@ function fallbackForError(req: NextRequest, error: unknown) {
   const hasHandshake = req.nextUrl.searchParams.has("__clerk_handshake");
 
   if (hasHandshake && !isProtectedRoute(req)) {
+    if (req.nextUrl.pathname.startsWith("/sso-callback")) {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
     const cleanUrl = req.nextUrl.clone();
     cleanUrl.searchParams.delete("__clerk_handshake");
     return NextResponse.redirect(cleanUrl);
