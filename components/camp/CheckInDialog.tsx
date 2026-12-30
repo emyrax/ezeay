@@ -7,7 +7,6 @@ import { useThemeColors } from "../../hooks/useTheme";
 import { useCheckInStore } from "../../store/checkInStore";
 import { MISSION_DEFS, useMissionStore } from "../../store/missionStore";
 import { useUserStore } from "../../store/userStore";
-import { isDemoModeActive } from "../../lib/demo/demoMode";
 
 interface CheckInDialogProps {
   visible: boolean;
@@ -56,18 +55,6 @@ export default function CheckInDialog({
     if (!profile || checkingIn) return;
     setCheckingIn(true);
     try {
-      if (isDemoModeActive()) {
-        const nextStreak = Math.max(1, (currentStreak || profile.currentStreak || 0) + 1);
-        useCheckInStore.setState({
-          lastCheckInDate: today,
-          currentStreak: nextStreak,
-          longestStreak: Math.max(longestStreak || 0, nextStreak),
-        });
-        setJustCheckedIn(true);
-        setReward({ xp: nextReward.xp, coins: nextReward.coins });
-        return;
-      }
-
       const result = await checkIn(profile.uid, getToken);
       if (result.success) {
         setJustCheckedIn(true);
@@ -83,7 +70,7 @@ export default function CheckInDialog({
     } finally {
       setCheckingIn(false);
     }
-  }, [profile, checkingIn, currentStreak, longestStreak, today, nextReward, checkIn, getToken]);
+  }, [profile, checkingIn, checkIn, getToken]);
 
   const weekDays = useMemo(() => {
     return Array.from({ length: 7 }, (_, index) => {

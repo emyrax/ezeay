@@ -580,10 +580,6 @@ export default function SignInForm({ redirectTo = "/app" }: { redirectTo?: strin
             <Link href={signupUrlFor(redirectTo)} className={styles.footerLink}>
               Create an account
             </Link>
-            {" · "}
-            <Link href="/app?demo=1" className={styles.footerLink}>
-              Try guided demo
-            </Link>
           </p>
         </>
       )}

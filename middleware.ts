@@ -1,66 +1,86 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { isBrowserNavigation } from "./lib/http/isBrowserNavigation";
 
 const isProtectedRoute = createRouteMatcher(["/app(.*)"]);
 const isEntryRoute = createRouteMatcher(["/", "/login(.*)", "/signup(.*)"]);
 
-function isValidClerkPublishableKey(raw: string | undefined): boolean {
-  if (!raw) return false;
-  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
-  const match = /^pk_(test|live)_(.+)$/.exec(cleaned);
-  if (!match) return false;
+function getClerkPublishableKeyMode(raw: string | undefined): "test" | "live" | null {
+  if (!raw || raw !== raw.trim()) return null;
+  if (raw.startsWith('"') || raw.startsWith("'")) return null;
+  const match = /^pk_(test|live)_(.+)$/.exec(raw);
+  if (!match) return null;
   const payload = match[2];
-  if (!payload || payload.includes("...") || payload.length < 8) return false;
+  if (!payload || payload.includes("...") || payload.length < 8) return null;
   try {
     const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
     const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
     const decoded = atob(padded);
-    return decoded.endsWith("$") && decoded.length > 4 && decoded.includes(".");
+    if (decoded.endsWith("$") && decoded.length > 4 && decoded.includes(".")) {
+      return match[1] as "test" | "live";
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-function isValidClerkSecretKey(raw: string | undefined): boolean {
-  if (!raw) return false;
-  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
-  if (!/^sk_(test|live)_/.test(cleaned)) return false;
-  return cleaned.length > 16 && !cleaned.includes("...");
+function getClerkSecretKeyMode(raw: string | undefined): "test" | "live" | null {
+  if (!raw || raw !== raw.trim()) return null;
+  if (raw.startsWith('"') || raw.startsWith("'")) return null;
+  const match = /^sk_(test|live)_(.+)$/.exec(raw);
+  if (!match) return null;
+  if (raw.length <= 16 || raw.includes("...")) return null;
+  return match[1] as "test" | "live";
 }
 
-const hasClerkKeys =
-  isValidClerkPublishableKey(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) &&
-  isValidClerkSecretKey(process.env.CLERK_SECRET_KEY);
+const pkMode = getClerkPublishableKeyMode(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+const skMode = getClerkSecretKeyMode(process.env.CLERK_SECRET_KEY);
+const hasClerkKeys = pkMode !== null && skMode !== null && pkMode === skMode;
 
-function isDemoRequest(req: Parameters<typeof isProtectedRoute>[0]): boolean {
-  const url = req.nextUrl;
-  if (url.searchParams.get("demo") === "1") return true;
-  return req.cookies.get("yuinx_demo")?.value === "1";
+if (pkMode !== null && skMode !== null && pkMode !== skMode) {
+  console.error(
+    `[middleware] Clerk key mode mismatch: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is "${pkMode}" but CLERK_SECRET_KEY is "${skMode}". Falling back safely to avoid 500 errors.`,
+  );
 }
 
-function allowDemoResponse(req: Parameters<typeof isProtectedRoute>[0]) {
-  const res = NextResponse.next();
-  if (req.nextUrl.searchParams.get("demo") === "1") {
-    res.cookies.set("yuinx_demo", "1", {
-      path: "/",
-      maxAge: 86400,
-      sameSite: "lax",
-    });
+function fallbackForError(req: NextRequest, error: unknown) {
+  console.error("[middleware] Clerk middleware error:", error);
+  const hasHandshake = req.nextUrl.searchParams.has("__clerk_handshake");
+
+  if (hasHandshake && !isProtectedRoute(req)) {
+    const cleanUrl = req.nextUrl.clone();
+    cleanUrl.searchParams.delete("__clerk_handshake");
+    return NextResponse.redirect(cleanUrl);
   }
-  return res;
+
+  if (isProtectedRoute(req)) {
+    const signInUrl = new URL("/login", req.url);
+    signInUrl.searchParams.set(
+      "redirect_url",
+      req.nextUrl.pathname + req.nextUrl.search,
+    );
+    return NextResponse.redirect(signInUrl);
+  }
+
+  return NextResponse.next();
 }
 
-export default hasClerkKeys
+const clerkHandler = hasClerkKeys
   ? clerkMiddleware(async (auth, req) => {
-      if (isProtectedRoute(req) && isDemoRequest(req)) {
-        return allowDemoResponse(req);
+      // Skip redundant auth() redirect checks while Clerk is completing a handshake on entry routes
+      if (isEntryRoute(req) && req.nextUrl.searchParams.has("__clerk_handshake")) {
+        return;
       }
 
       if (isEntryRoute(req) && isBrowserNavigation(req.headers)) {
-        const { userId } = await auth();
-        if (userId) {
-          return NextResponse.redirect(new URL("/app", req.url));
+        try {
+          const { userId } = await auth();
+          if (userId) {
+            return NextResponse.redirect(new URL("/app", req.url));
+          }
+        } catch (err) {
+          console.error("[middleware] Entry route auth() error:", err);
         }
         return;
       }
@@ -79,20 +99,31 @@ export default hasClerkKeys
       );
       await auth.protect({ unauthenticatedUrl: signInUrl.toString() });
     })
-  : function middleware(req: Parameters<typeof isProtectedRoute>[0]) {
-      if (isProtectedRoute(req)) {
-        if (isDemoRequest(req)) {
-          return allowDemoResponse(req);
-        }
-        const signInUrl = new URL("/login", req.url);
-        signInUrl.searchParams.set(
-          "redirect_url",
-          req.nextUrl.pathname + req.nextUrl.search,
-        );
-        return NextResponse.redirect(signInUrl);
-      }
-      return NextResponse.next();
-    };
+  : null;
+
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (!clerkHandler) {
+    return fallbackForMissingKeys(req);
+  }
+
+  try {
+    return await clerkHandler(req, event);
+  } catch (error) {
+    return fallbackForError(req, error);
+  }
+}
+
+function fallbackForMissingKeys(req: NextRequest) {
+  if (isProtectedRoute(req)) {
+    const signInUrl = new URL("/login", req.url);
+    signInUrl.searchParams.set(
+      "redirect_url",
+      req.nextUrl.pathname + req.nextUrl.search,
+    );
+    return NextResponse.redirect(signInUrl);
+  }
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: ["/((?!.*\\..*|_next).*)", "/", "/(api|trpc)(.*)"],

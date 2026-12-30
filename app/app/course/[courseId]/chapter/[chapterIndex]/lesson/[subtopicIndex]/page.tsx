@@ -21,8 +21,6 @@ import { useCourseStore } from "@/store/courseStore";
 import { useStatsStore } from "@/store/statsStore";
 import { useAuth } from "@clerk/nextjs";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { isDemoCourseId, isDemoModeActive } from "@/lib/demo/demoMode";
-import { demoCourse } from "@/data/demoCourse";
 import type { MixedQuizGradeResult } from "@/lib/core";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -48,10 +46,8 @@ export default function CourseLessonPage() {
   const router = useRouter();
   const { getToken } = useAuth();
   const { profile } = useProfile();
-  const demoActive = isDemoCourseId(courseId) || isDemoModeActive();
 
-  const storedCourse = useCourseStore((s) => s.getCourseById(courseId));
-  const course = storedCourse ?? (isDemoCourseId(courseId) ? demoCourse : undefined);
+  const course = useCourseStore((s) => s.getCourseById(courseId));
   const enrollment = useEnrollmentStore((s) =>
     s.enrollments.find((e) => e.courseId === courseId),
   );
@@ -91,7 +87,7 @@ export default function CourseLessonPage() {
   // While the learner reads/listens to this lesson, silently craft & save
   // the next subtopics (and cloud audio) in the background.
   useEffect(() => {
-    if (demoActive || !lesson || !course || !profile) return;
+    if (!lesson || !course || !profile) return;
     const chapters = parseChaptersList(course.chapters);
     if (chapters.length === 0) return;
     void prefetchUpcoming({
@@ -103,7 +99,6 @@ export default function CourseLessonPage() {
       limit: 2,
     });
   }, [
-    demoActive,
     lesson,
     course,
     profile,
@@ -120,7 +115,6 @@ export default function CourseLessonPage() {
 
   const completeLessonAndSync = useCallback(async () => {
     markSlidesFinished(courseId, chapterIndex, subtopicIndex);
-    if (demoActive) return;
     try {
       let targetEnrollment = enrollment;
       if (!targetEnrollment && profile?.uid) {
@@ -150,7 +144,6 @@ export default function CourseLessonPage() {
     }
   }, [
     markSlidesFinished,
-    demoActive,
     courseId,
     chapterIndex,
     subtopicIndex,
@@ -170,8 +163,6 @@ export default function CourseLessonPage() {
       recordQuizScore(courseId, chapterIndex, subtopicIndex, result.scorePct);
       markSubtopicCompleted(courseId, chapterIndex, subtopicIndex);
       setCelebrationGrade(result);
-
-      if (demoActive) return;
 
       try {
         if (profile?.uid) {
@@ -218,7 +209,6 @@ export default function CourseLessonPage() {
       recordQuizAttempt,
       recordQuizScore,
       markSubtopicCompleted,
-      demoActive,
       courseId,
       chapterIndex,
       subtopicIndex,

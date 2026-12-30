@@ -5,10 +5,15 @@ import * as schema from "../db/schema";
 
 const DATABASE_URL = process.env.NEON_DATABASE_URL;
 
-export const hasDatabase = Boolean(DATABASE_URL);
+if (!DATABASE_URL) {
+  throw new Error(
+    "Missing NEON_DATABASE_URL environment variable. Configure your Neon Postgres connection string before starting the server.",
+  );
+}
+
+export const hasDatabase = true;
 
 export const DB_HOST = (() => {
-  if (!DATABASE_URL) return "unconfigured";
   try {
     return new URL(DATABASE_URL).host;
   } catch {
@@ -53,77 +58,16 @@ async function runWithRetry<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-type NeonSql = ReturnType<typeof neon>;
-type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
+const rawSql = neon(DATABASE_URL);
 
-function createMockSql(): NeonSql {
-  const emptyRows = async () => [];
-  return Object.assign(emptyRows, { query: emptyRows }) as unknown as NeonSql;
-}
+export const sql = Object.assign(
+  (...args: Parameters<typeof rawSql>) => runWithRetry(() => rawSql(...args)),
+  {
+    query: (...args: Parameters<typeof rawSql.query>) =>
+      runWithRetry(() => rawSql.query(...args)),
+  },
+) as typeof rawSql;
 
-function createMockDb(): DrizzleDb {
-  const noOp = {
-    findMany: async () => [],
-    findFirst: async () => null,
-    findUnique: async () => null,
-    create: async (d?: { data?: Record<string, unknown> }) => d?.data ?? {},
-    update: async (d?: { data?: Record<string, unknown> }) => d?.data ?? {},
-    delete: async () => ({}),
-  };
-  return new Proxy(
-    {},
-    {
-      get: (_, prop) =>
-        prop === "query"
-          ? new Proxy({}, { get: () => noOp })
-          : () => ({
-              from: () => ({
-                where: () => ({
-                  limit: async () => [],
-                  orderBy: async () => [],
-                }),
-                limit: async () => [],
-                orderBy: async () => [],
-              }),
-              values: () => ({
-                returning: async () => [],
-                onConflictDoNothing: async () => [],
-                onConflictDoUpdate: () => ({ returning: async () => [] }),
-              }),
-              set: () => ({
-                where: () => ({ returning: async () => [] }),
-              }),
-              where: () => ({ returning: async () => [] }),
-            }),
-    },
-  ) as unknown as DrizzleDb;
-}
-
-let sql: NeonSql;
-let db: DrizzleDb;
-
-if (DATABASE_URL) {
-  try {
-    const rawSql = neon(DATABASE_URL);
-    sql = Object.assign(
-      (...args: Parameters<typeof rawSql>) => runWithRetry(() => rawSql(...args)),
-      {
-        query: (...args: Parameters<typeof rawSql.query>) =>
-          runWithRetry(() => rawSql.query(...args)),
-      },
-    ) as typeof rawSql;
-    db = drizzle(sql, { schema });
-  } catch {
-    console.warn("[AI Studio] Database not connected — using mock");
-    sql = createMockSql();
-    db = createMockDb();
-  }
-} else {
-  console.warn("[AI Studio] Missing NEON_DATABASE_URL — using mock database");
-  sql = createMockSql();
-  db = createMockDb();
-}
-
-export { sql, db };
+export const db = drizzle(sql, { schema });
 
 export type ServerDb = typeof db;

@@ -4,8 +4,13 @@ const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
 
 function hasValidClerkPublishableKey(raw) {
   if (!raw) return false;
-  const cleaned = raw.trim().replace(/^["']|["']$/g, "");
-  const match = /^pk_(test|live)_(.+)$/.exec(cleaned);
+  if (raw !== raw.trim() || raw.startsWith('"') || raw.startsWith("'")) {
+    console.warn(
+      "[build] NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY has leading/trailing whitespace or quotes — remove them in your env settings.",
+    );
+    return false;
+  }
+  const match = /^pk_(test|live)_(.+)$/.exec(raw);
   if (!match) return false;
   const payload = match[2];
   if (!payload || payload.includes("...") || payload.length < 8) return false;

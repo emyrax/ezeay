@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { lessonHasCompleteAudio } from "@/lib/core";
 import { ApiError, friendlyError, webApi } from "@/lib/api";
-import { isDemoCourseId } from "@/lib/demo/demoMode";
-import { getDemoLesson } from "@/data/demoCourse";
 import type { LessonScript } from "@/types/lesson";
 
 export function useLesson(
@@ -24,14 +22,6 @@ export function useLesson(
   useEffect(() => {
     if (!courseId) {
       setIsLoading(false);
-      return;
-    }
-
-    if (isDemoCourseId(courseId)) {
-      setData(getDemoLesson(chapterIndex, subtopicIndex));
-      setIsLoading(false);
-      setBuilding(false);
-      setError(null);
       return;
     }
 

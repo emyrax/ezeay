@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useProfile } from "../../lib/profile";
-import { DEMO_COURSE_ID } from "../../lib/demo/demoMode";
 import { useUserStore } from "../../store/userStore";
 import { useResponsive } from "../../hooks/useResponsive";
 import {
@@ -160,11 +159,10 @@ function SidebarDrawerSlot() {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { showSidebar } = useResponsive();
   const hideTabBar = isTabBarHidden(pathname);
   const hideThemeToggle = isCoachRoute(pathname);
-  const { profile, isDemo, exitDemo } = useProfile();
+  const { profile } = useProfile();
   const setUserProfile = useUserStore((s) => s.setProfile);
 
   useEffect(() => {
@@ -215,72 +213,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             }}
           >
             <ThemeToggle compact />
-          </div>
-        ) : null}
-
-        {isDemo ? (
-          <div
-            role="status"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 10,
-              padding: "9px 16px",
-              margin: showSidebar ? "12px 16px 0" : "8px 12px 0",
-              borderRadius: 12,
-              background: "linear-gradient(90deg, #0D343B, #115D63)",
-              border: "1px solid rgba(75, 225, 200, 0.28)",
-              color: "#FFFFFF",
-              fontSize: 12.5,
-              fontWeight: 600,
-            }}
-          >
-            <span>
-              Guided Demo Mode · Exploring offline sample lessons &amp; quizzes
-            </span>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {!pathname.includes(`/app/course/${DEMO_COURSE_ID}/chapter/0/lesson/0`) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    router.push(`/app/course/${DEMO_COURSE_ID}/chapter/0/lesson/0`)
-                  }
-                  style={{
-                    border: "none",
-                    borderRadius: 8,
-                    padding: "5px 10px",
-                    background: "#35B5A2",
-                    color: "#052E2B",
-                    fontSize: 12,
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  Open demo lesson →
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  exitDemo();
-                  router.push("/");
-                }}
-                style={{
-                  border: "1px solid rgba(255,255,255,0.28)",
-                  borderRadius: 8,
-                  padding: "5px 10px",
-                  background: "transparent",
-                  color: "#FFFFFF",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Exit demo
-              </button>
-            </div>
           </div>
         ) : null}
 
